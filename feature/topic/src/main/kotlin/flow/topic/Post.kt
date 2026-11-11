@@ -19,8 +19,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,8 +70,24 @@ import kotlinx.coroutines.launch
 internal fun Post(
     modifier: Modifier = Modifier,
     content: Content,
-) = ProvideTextStyle(AppTheme.typography.bodyMedium) {
-    Content(content, modifier)
+) {
+    val images = remember(content) { content.viewableImages() }
+    var viewerIndex by rememberSaveable(content) { mutableStateOf<Int?>(null) }
+    val openImage: (PostImage) -> Unit = remember(images) {
+        { image -> viewerIndex = images.indexOf(image).coerceAtLeast(0) }
+    }
+    CompositionLocalProvider(LocalOpenPostImage provides openImage) {
+        ProvideTextStyle(AppTheme.typography.bodyMedium) {
+            Content(content, modifier)
+        }
+    }
+    viewerIndex?.let { index ->
+        ImageViewer(
+            images = images,
+            initialIndex = index,
+            onDismiss = { viewerIndex = null },
+        )
+    }
 }
 
 @Composable
@@ -207,14 +227,17 @@ private fun PostContent(content: Content) {
             modifier = Modifier.padding(vertical = AppTheme.spaces.medium),
         )
 
-        is PostContent.Image -> Image(content.src)
+        is PostContent.Image -> ViewableImage(PostImage(content.src, link = null))
 
         is PostContent.Italic -> ProvideTextStyle(
             value = TextStyle(fontStyle = FontStyle.Italic),
             content = { Content(content.content) },
         )
 
-        is PostContent.Link -> LinkItem(content.src, content.content)
+        is PostContent.Link -> when (val image = content.viewableImage()) {
+            null -> LinkItem(content.src, content.content)
+            else -> ViewableImage(image)
+        }
 
         is PostContent.PostList -> Box(content.content)
 
@@ -367,6 +390,19 @@ private fun Image(src: String) = RemoteImage(
     contentDescription = null,
 )
 
+/** A post image that opens in the in-app viewer when clicked. */
+@Composable
+private fun ViewableImage(image: PostImage) {
+    val openImage = LocalOpenPostImage.current
+    Box(
+        modifier = Modifier
+            .padding(AppTheme.spaces.small)
+            .clip(AppTheme.shapes.extraSmall)
+            .clickable { openImage(image) },
+        content = { Image(image.src) },
+    )
+}
+
 @Composable
 private fun LinkItem(
     src: String,
@@ -384,7 +420,7 @@ private fun LinkItem(
 }
 
 @Composable
-private fun rememberLinkHandler(): (String) -> Unit {
+internal fun rememberLinkHandler(): (String) -> Unit {
     val openLinkHandler = LocalOpenLinkHandler.current
     val snackbarState = LocalSnackbarHostState.current
     val coroutinesScope = rememberCoroutineScope()

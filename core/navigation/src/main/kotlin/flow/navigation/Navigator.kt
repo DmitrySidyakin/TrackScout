@@ -18,7 +18,7 @@ class Navigator internal constructor(
         logger.d { "navigate: route=$route" }
         if (route in state.backStacks.keys) {
             state.topLevelRoute = route
-        } else {
+        } else if (route != state.currentBackStack.lastOrNull()) {
             state.currentBackStack.add(route)
         }
     }

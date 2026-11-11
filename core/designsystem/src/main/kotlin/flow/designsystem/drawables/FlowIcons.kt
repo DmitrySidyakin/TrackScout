@@ -57,6 +57,7 @@ import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Password
+import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -119,6 +120,7 @@ object FlowIcons {
     val NoInternet: Icon = Icon.DrawableResourceIcon(R.drawable.ic_no_internet)
     val NotSelected: Icon = Icon.ImageVectorIcon(MaterialIcons.RadioButtonUnchecked)
     val Notifications: Icon = Icon.ImageVectorIcon(MaterialIcons.NotificationsActive)
+    val OpenInBrowser: Icon = Icon.ImageVectorIcon(MaterialIcons.OpenInBrowser)
     val Password: Icon = Icon.ImageVectorIcon(MaterialIcons.Password)
     val PasswordHidden: Icon = Icon.ImageVectorIcon(MaterialIcons.VisibilityOff)
     val PasswordVisible: Icon = Icon.ImageVectorIcon(MaterialIcons.Visibility)

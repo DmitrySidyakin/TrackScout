@@ -73,6 +73,11 @@ class SwitchingNetworkApi @Inject constructor(
         page: Int?,
     ) = api().getTopicPage(token, id, page)
 
+    override suspend fun getPostTopicPage(
+        token: String,
+        postId: String,
+    ) = api().getPostTopicPage(token, postId)
+
     override suspend fun getCommentsPage(
         token: String,
         id: String,

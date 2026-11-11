@@ -13,8 +13,15 @@ internal class GetTopicPageUseCase(
         token: String,
         id: String,
         page: Int?,
-    ): TopicPageDto {
-        val html = api.topic(token, id, page)
+    ): TopicPageDto = parse(api.topic(token, id, page))
+
+    /** The topic page with the post [postId]. */
+    suspend fun byPost(
+        token: String,
+        postId: String,
+    ): TopicPageDto = parse(api.post(token, postId))
+
+    private fun parse(html: String): TopicPageDto {
         return when {
             !isTopicExists(html) -> throw NotFound
             isTopicModerated(html) -> throw Forbidden

@@ -16,13 +16,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +89,7 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 @Composable
 internal fun TopicScreen(
     viewModel: TopicViewModel,
+    postId: String?,
     back: () -> Unit,
     openCategory: (id: String) -> Unit,
     openLogin: () -> Unit,
@@ -140,12 +145,13 @@ internal fun TopicScreen(
             onDismiss = downloadDialogState::hide,
         )
     }
-    TopicScreen(state = state, onAction = viewModel::perform)
+    TopicScreen(state = state, postId = postId, onAction = viewModel::perform)
 }
 
 @Composable
 private fun TopicScreen(
     state: TopicState,
+    postId: String?,
     onAction: (TopicAction) -> Unit,
 ) = Scaffold(
     topBar = { appBarState ->
@@ -159,6 +165,7 @@ private fun TopicScreen(
         TopicContent(
             modifier = Modifier.padding(padding),
             state = state,
+            postId = postId,
             onAction = onAction,
         )
     },
@@ -395,10 +402,45 @@ private fun Pagination(
 @Composable
 private fun TopicContent(
     state: TopicState,
+    postId: String?,
     modifier: Modifier = Modifier,
+    onAction: (TopicAction) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    ScrollToPostEffect(listState, state, postId)
+    TopicPosts(listState, state, modifier, onAction)
+}
+
+/** Scrolls to the post [postId] once it's loaded, e.g. when the topic is opened by a link to it. */
+@Composable
+private fun ScrollToPostEffect(
+    listState: LazyListState,
+    state: TopicState,
+    postId: String?,
+) {
+    var scrolled by rememberSaveable(postId) { mutableStateOf(postId == null) }
+    val posts = (state.commentsContent as? CommentsContent.Posts)?.posts
+    val isPrependVisible = state.loadStates.prepend !is LoadState.NotLoading
+    LaunchedEffect(posts, scrolled) {
+        if (!scrolled && posts != null && state.loadStates.refresh is LoadState.NotLoading) {
+            val index = posts.indexOfFirst { it.id == postId }
+            if (index >= 0) {
+                listState.scrollToItem(if (isPrependVisible) index + 1 else index)
+            }
+            scrolled = true
+        }
+    }
+}
+
+@Composable
+private fun TopicPosts(
+    listState: LazyListState,
+    state: TopicState,
+    modifier: Modifier,
     onAction: (TopicAction) -> Unit,
 ) = LazyList(
     modifier = modifier,
+    state = listState,
     contentPadding = PaddingValues(
         top = AppTheme.spaces.medium,
         bottom = AppTheme.spaces.extraLargeBottom,

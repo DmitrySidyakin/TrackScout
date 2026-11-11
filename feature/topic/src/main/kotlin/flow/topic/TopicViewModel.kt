@@ -32,6 +32,7 @@ import org.orbitmvi.orbit.viewmodel.container
 @HiltViewModel(assistedFactory = TopicViewModel.Factory::class)
 internal class TopicViewModel @AssistedInject constructor(
     @Assisted private val id: String,
+    @Assisted private val page: Int?,
     private val addCommentUseCase: AddCommentUseCase,
     private val downloadTorrentUseCase: DownloadTorrentUseCase,
     private val getTopicUseCase: GetTopicUseCase,
@@ -46,40 +47,17 @@ internal class TopicViewModel @AssistedInject constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(id: String): TopicViewModel
+        fun create(id: String, page: Int?): TopicViewModel
     }
 
     override val container: Container<TopicState, TopicSideEffect> = container(
         initialState = TopicState(),
         onCreate = {
             loadTopic()
+            // Not on subscription: the loaded pages and the scroll position should survive
+            // opening other screens, e.g. a topic linked from a post, and coming back.
+            observePosts()
             repeatOnSubscription {
-                launch {
-                    observeTopicPagingDataUseCase(
-                        id = id,
-                        actions = pagingActions,
-                        scope = viewModelScope,
-                    ).collectLatest { (data, loadStates, pagination) ->
-                        reduce {
-                            state.copy(
-                                paginationState = if (pagination.totalPages > 1) {
-                                    PaginationState.Pagination(
-                                        page = pagination.loadedPages.first,
-                                        totalPages = pagination.totalPages,
-                                    )
-                                } else {
-                                    PaginationState.NoPagination
-                                },
-                                commentsContent = when {
-                                    data == null -> CommentsContent.Initial
-                                    data.isEmpty() -> CommentsContent.Empty
-                                    else -> CommentsContent.Posts(data)
-                                },
-                                loadStates = loadStates,
-                            )
-                        }
-                    }
-                }
                 launch {
                     observeFavoriteStateUseCase(id).collectLatest { isFavorite ->
                         val favoriteState = TopicFavoriteState.FavoriteState(isFavorite)
@@ -89,6 +67,34 @@ internal class TopicViewModel @AssistedInject constructor(
             }
         },
     )
+
+    private fun observePosts() = intent {
+        observeTopicPagingDataUseCase(
+            id = id,
+            initialPage = page ?: 1,
+            actions = pagingActions,
+            scope = viewModelScope,
+        ).collectLatest { (data, loadStates, pagination) ->
+            reduce {
+                state.copy(
+                    paginationState = if (pagination.totalPages > 1) {
+                        PaginationState.Pagination(
+                            page = pagination.loadedPages.first,
+                            totalPages = pagination.totalPages,
+                        )
+                    } else {
+                        PaginationState.NoPagination
+                    },
+                    commentsContent = when {
+                        data == null -> CommentsContent.Initial
+                        data.isEmpty() -> CommentsContent.Empty
+                        else -> CommentsContent.Posts(data)
+                    },
+                    loadStates = loadStates,
+                )
+            }
+        }
+    }
 
     fun perform(action: TopicAction): Any {
         logger.d { "Perform $action" }

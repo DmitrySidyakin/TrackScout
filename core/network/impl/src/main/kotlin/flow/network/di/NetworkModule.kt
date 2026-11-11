@@ -6,14 +6,18 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import dagger.multibindings.Multibinds
 import flow.network.api.ImageLoader
+import flow.network.api.ImageUrlResolver
 import flow.network.api.NetworkApi
 import flow.network.api.ProxyController
 import flow.network.data.ImageLoaderFactoryImpl
 import flow.network.data.NetworkApiRepository
 import flow.network.data.NetworkApiRepositoryImpl
+import flow.network.impl.CloudflareInterceptor
 import flow.network.impl.ImageLoaderImpl
+import flow.network.impl.ImageUrlResolverImpl
 import flow.network.impl.ProxyControllerImpl
 import flow.network.impl.SwitchingNetworkApi
 import okhttp3.Interceptor
@@ -32,8 +36,15 @@ internal interface NetworkModule {
     @Singleton
     fun imageLoaderFactory(impl: ImageLoaderFactoryImpl): SingletonImageLoader.Factory
 
+    @Binds
+    fun imageUrlResolver(impl: ImageUrlResolverImpl): ImageUrlResolver
+
     @Multibinds
     fun interceptors(): Set<@JvmSuppressWildcards Interceptor>
+
+    @Binds
+    @IntoSet
+    fun cloudflareInterceptor(impl: CloudflareInterceptor): Interceptor
 
     @Binds
     @Singleton

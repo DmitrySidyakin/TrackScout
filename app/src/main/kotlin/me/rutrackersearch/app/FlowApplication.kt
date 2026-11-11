@@ -5,6 +5,7 @@ import android.os.StrictMode
 import dagger.hilt.android.HiltAndroidApp
 import flow.network.api.ImageLoader
 import flow.network.api.ProxyController
+import me.rutrackersearch.app.webview.WebViewProxy
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -14,6 +15,9 @@ class FlowApplication : Application() {
 
     @Inject
     lateinit var proxyController: ProxyController
+
+    @Inject
+    lateinit var webViewProxy: WebViewProxy
 
     override fun onCreate() {
         if (BuildConfig.DEBUG) {
@@ -33,5 +37,6 @@ class FlowApplication : Application() {
         super.onCreate()
         imageLoader.setup()
         proxyController.setup()
+        webViewProxy.setup()
     }
 }

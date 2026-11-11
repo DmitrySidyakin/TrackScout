@@ -19,13 +19,14 @@ class ObserveTopicPagingDataUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         id: String,
+        initialPage: Int = 1,
         actions: Flow<PagingAction>,
         scope: CoroutineScope,
     ): Flow<PagingData<List<Post>>> {
         return PagingDataLoader(
             fetchData = { page -> topicService.getTopicPage(id, page).commentsPage },
             transform = { posts -> flowOf(posts) },
-            actions = actions.onStart { refresh() },
+            actions = actions.onStart { refresh(initialPage) },
             scope = scope,
             logger = loggerFactory.get("TopicPagingDataLoader"),
         ).flow

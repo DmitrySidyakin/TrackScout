@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.painter.Painter
@@ -35,7 +36,7 @@ fun RemoteImage(
             .size(Size.ORIGINAL)
             .build(),
     )
-    when (val state = painter.state) {
+    when (val state = painter.state.collectAsState().value) {
         is AsyncImagePainter.State.Empty,
         is AsyncImagePainter.State.Loading,
         -> {
@@ -86,7 +87,7 @@ fun RemoteImage(
             .size(Size.ORIGINAL)
             .build(),
     )
-    when (val state = painter.state) {
+    when (val state = painter.state.collectAsState().value) {
         is AsyncImagePainter.State.Empty,
         is AsyncImagePainter.State.Loading,
         -> onLoading()
@@ -109,7 +110,7 @@ fun RemoteImage(
     contentDescription = contentDescription,
     filterQuality = FilterQuality.High,
     content = {
-        when (painter.state) {
+        when (painter.state.collectAsState().value) {
             is AsyncImagePainter.State.Loading -> onLoading()
             is AsyncImagePainter.State.Success -> onSuccess(painter)
             is AsyncImagePainter.State.Empty -> onError()

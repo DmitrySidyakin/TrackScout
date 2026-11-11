@@ -9,4 +9,7 @@
     <string name="tab_title_recents">Недавние</string>
     <string name="tab_title_bookmarks">Закладки</string>
     <string name="tab_title_favorites">Избранное</string>
-</resources>
+
+    <string name="cloudflare_challenge_title">Проверка сайта</string>
+    <string name="cloudflare_challenge_passed">Проверка пройдена, повторите запрос</string>
+    <string name="web_login_manual_hint">Введите код с картинки и нажмите «Вход» на странице</string></resources>

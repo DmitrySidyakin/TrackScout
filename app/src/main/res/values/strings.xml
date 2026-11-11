@@ -9,4 +9,7 @@
     <string name="tab_title_favorites">Favorites</string>
     <string name="tab_title_forum">Forum</string>
     <string name="tab_title_recents">Recents</string>
-</resources>
+
+    <string name="cloudflare_challenge_title">Site check</string>
+    <string name="cloudflare_challenge_passed">Check passed, please retry</string>
+    <string name="web_login_manual_hint">Enter the captcha and tap «Login» on the page</string></resources>

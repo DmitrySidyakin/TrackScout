@@ -95,6 +95,14 @@ internal class RuTrackerInnerApiImpl(private val httpClient: HttpClient) : RuTra
         parameter("start", page?.let { (30 * (page - 1)).toString() })
     }.bodyAsText()
 
+    override suspend fun post(
+        token: String,
+        id: String,
+    ) = httpClient.get(Topic) {
+        header(CookieHeader, token)
+        parameter("p", id)
+    }.bodyAsText()
+
     override suspend fun download(token: String, id: String) = httpClient.get(Download) {
         header(CookieHeader, token)
         parameter("t", id)

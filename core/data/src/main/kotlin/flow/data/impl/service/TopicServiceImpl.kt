@@ -24,6 +24,10 @@ class TopicServiceImpl @Inject constructor(
         return networkApi.getTopicPage(tokenProvider.getToken(), id, page).toTopicPage()
     }
 
+    override suspend fun getPostTopicPage(postId: String): TopicPage {
+        return networkApi.getPostTopicPage(tokenProvider.getToken(), postId).toTopicPage()
+    }
+
     override suspend fun getCommentsPage(id: String, page: Int): Page<Post> {
         return networkApi.getTopicPage(tokenProvider.getToken(), id, page).toCommentsPage()
     }

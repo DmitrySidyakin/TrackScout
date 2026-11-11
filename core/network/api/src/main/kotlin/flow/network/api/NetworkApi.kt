@@ -41,6 +41,7 @@ interface NetworkApi {
     ): SearchPageDto
     suspend fun getTopic(token: String, id: String, page: Int?): ForumTopicDto
     suspend fun getTopicPage(token: String, id: String, page: Int?): TopicPageDto
+    suspend fun getPostTopicPage(token: String, postId: String): TopicPageDto
     suspend fun getCommentsPage(token: String, id: String, page: Int?): CommentsPageDto
     suspend fun addComment(token: String, topicId: String, message: String): Boolean
     suspend fun getTorrent(token: String, id: String): TorrentDto

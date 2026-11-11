@@ -16,6 +16,7 @@
     <string name="connection_proxy_host_hint">proxy.example.com</string>
     <string name="connection_proxy_port">Port</string>
     <string name="connection_proxy_username">Username (optional)</string>
+    <string name="connection_proxy_socks_auth_warning">Sign-in and the Cloudflare check open in the built-in browser, which does not support SOCKS5 with a username and password. Use an HTTP proxy or SOCKS5 without a password.</string>
     <string name="connection_proxy_password">Password (optional)</string>
     <string name="connection_proxy_content_description">Configure proxy</string>
 </resources>

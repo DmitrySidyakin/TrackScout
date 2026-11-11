@@ -28,6 +28,7 @@ import flow.search.input.SearchInputRoute
 import flow.search.input.addSearchInput
 import flow.search.result.SearchResultRoute
 import flow.search.result.addSearchResult
+import flow.topic.PostRoute
 import flow.topic.TopicRoute
 import flow.topic.addTopic
 import flow.visited.VisitedScreen
@@ -112,6 +113,10 @@ private fun EntryProviderScope<NavKey>.addEntries(navigator: Navigator) {
         openCategory = { navigator.navigate(CategoryRoute(it)) },
         openLogin = { navigator.navigate(LoginRoute) },
         openSearch = { navigator.navigate(SearchResultRoute(it)) },
+        replaceWithTopic = { route ->
+            navigator.popBackStack()
+            navigator.navigate(route)
+        },
     )
     addSearchHistory(
         openLogin = { navigator.navigate(LoginRoute) },
@@ -179,10 +184,10 @@ private fun EntryProviderScope<NavKey>.addMenuTab(navigator: Navigator) {
     }
 }
 
-private fun resolveDeepLink(uri: Uri): NavKey? {
-    if (uri.host != HOST) return null
+internal fun resolveDeepLink(link: Uri): NavKey? {
+    val uri = forumUri(link.toString()) ?: return null
     return when (uri.path) {
-        PATH_TOPIC -> uri.getQueryParameter("t")?.let(::TopicRoute)
+        PATH_TOPIC -> resolveTopicLink(uri)
         PATH_CATEGORY -> uri.getQueryParameter("f")?.let(::CategoryRoute)
         PATH_SEARCH -> SearchResultRoute(
             query = uri.getQueryParameter("nm"),
@@ -197,7 +202,20 @@ private fun resolveDeepLink(uri: Uri): NavKey? {
     }
 }
 
-private const val HOST = "rutracker.org"
+private fun resolveTopicLink(uri: Uri): NavKey? {
+    val topicId = uri.getQueryParameter("t")
+    val postId = uri.getQueryParameter("p")
+    return when {
+        topicId != null -> TopicRoute(
+            id = topicId,
+            page = uri.getQueryParameter("start")?.toIntOrNull()?.let { it / POSTS_PER_PAGE + 1 },
+        )
+        postId != null -> PostRoute(postId)
+        else -> null
+    }
+}
+
+private const val POSTS_PER_PAGE = 30
 private const val PATH_TOPIC = "/forum/viewtopic.php"
 private const val PATH_CATEGORY = "/forum/viewforum.php"
 private const val PATH_SEARCH = "/forum/tracker.php"

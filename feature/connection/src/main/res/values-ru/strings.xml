@@ -16,6 +16,7 @@
     <string name="connection_proxy_host_hint">proxy.example.com</string>
     <string name="connection_proxy_port">Порт</string>
     <string name="connection_proxy_username">Логин (необязательно)</string>
+    <string name="connection_proxy_socks_auth_warning">Вход и проверка Cloudflare открываются во встроенном браузере, а он не поддерживает SOCKS5 с логином и паролем. Используйте HTTP-прокси или SOCKS5 без пароля.</string>
     <string name="connection_proxy_password">Пароль (необязательно)</string>
     <string name="connection_proxy_content_description">Настроить прокси</string>
 </resources>

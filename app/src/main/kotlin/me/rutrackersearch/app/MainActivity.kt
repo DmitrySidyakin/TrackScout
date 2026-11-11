@@ -39,7 +39,9 @@ import flow.ui.platform.LocalShareLinkHandler
 import flow.ui.platform.OpenFileHandler
 import flow.ui.platform.OpenLinkHandler
 import flow.ui.platform.ShareLinkHandler
+import flow.network.impl.CloudflareChallengeController
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import me.rutrackersearch.app.navigation.MobileNavigation
 import me.rutrackersearch.app.platform.OpenFileHandlerImpl
@@ -52,6 +54,9 @@ open class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var loggerFactory: LoggerFactory
+
+    @Inject
+    lateinit var cloudflareChallengeController: CloudflareChallengeController
 
     private val viewModel: MainViewModel by viewModels()
 
@@ -86,6 +91,16 @@ open class MainActivity : ComponentActivity() {
             }
         }
         splashScreen.setKeepOnScreenCondition { theme == null }
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                cloudflareChallengeController.pendingChallenge
+                    .filterNotNull()
+                    .collect { url ->
+                        cloudflareChallengeController.onChallengeShown()
+                        startActivity(CloudflareChallengeActivity.intent(this@MainActivity, url))
+                    }
+            }
+        }
 
         setContent {
             theme?.let { theme ->

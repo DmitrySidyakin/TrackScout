@@ -89,6 +89,11 @@ internal class RuTrackerNetworkApi(
         page: Int?,
     ) = getTopicPageUseCase.invoke(token, id, page)
 
+    override suspend fun getPostTopicPage(
+        token: String,
+        postId: String,
+    ) = getTopicPageUseCase.byPost(token, postId)
+
     override suspend fun getCommentsPage(
         token: String,
         id: String,
