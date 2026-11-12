@@ -2,6 +2,7 @@ package flow.domain.usecase
 
 import flow.auth.api.AuthService
 import flow.dispatchers.api.Dispatchers
+import flow.logger.api.LoggerFactory
 import flow.models.auth.AuthResult
 import flow.models.auth.Captcha
 import flow.network.data.NetworkApiRepository
@@ -14,7 +15,10 @@ class LoginUseCase @Inject constructor(
     private val backgroundService: BackgroundService,
     private val networkApiRepository: NetworkApiRepository,
     private val dispatchers: Dispatchers,
+    loggerFactory: LoggerFactory,
 ) {
+    private val logger = loggerFactory.get("FlowAuth")
+
     suspend operator fun invoke(
         username: String,
         password: String,
@@ -49,6 +53,7 @@ class LoginUseCase @Inject constructor(
                         backgroundService.loadFavorites()
                     }
                 }
+                .onFailure { error -> logger.e(error) { "Login failed with an error" } }
                 .getOrElse(AuthResult::Error)
         }
     }

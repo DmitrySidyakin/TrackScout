@@ -1,5 +1,7 @@
 package flow.menu
 
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
@@ -22,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.FileProvider
 import flow.account.AccountItem
 import flow.connection.ConnectionItem
 import flow.designsystem.component.AppBar
@@ -64,6 +67,7 @@ import flow.ui.permissions.shouldShowRationale
 import flow.ui.platform.LocalOpenLinkHandler
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
+import java.io.File
 import java.util.*
 import flow.designsystem.R as DsR
 
@@ -81,6 +85,7 @@ private fun MenuScreen(
     openLogin: () -> Unit,
 ) {
     val openLinkHandler = LocalOpenLinkHandler.current
+    val context = LocalContext.current
     val confirmationDialogState = rememberConfirmationDialogState()
     ConfirmationDialog(confirmationDialogState)
     val aboutDialogState = rememberVisibilityState()
@@ -90,6 +95,7 @@ private fun MenuScreen(
             is MenuSideEffect.OpenLogin -> openLogin()
             is MenuSideEffect.OpenLink -> openLinkHandler.openLink(sideEffect.link)
             is MenuSideEffect.ShowAbout -> aboutDialogState.show()
+            is MenuSideEffect.ShareLog -> context.shareLog(sideEffect.file)
             is MenuSideEffect.ShowConfirmation -> {
                 confirmationDialogState.show(
                     title = sideEffect.title,
@@ -206,11 +212,30 @@ private fun MenuScreen(
             text = { Text(stringResource(R.string.menu_misc_contacts)) },
             onClick = { onAction(SendFeedbackClick) },
         )
+        if (state.canSendLog) {
+            menuItem(
+                text = { Text(stringResource(R.string.menu_misc_send_log)) },
+                onClick = { onAction(MenuAction.SendLogClick) },
+            )
+        }
         menuItem(
             text = { Text(stringResource(R.string.menu_misc_about)) },
             onClick = { onAction(AboutClick) },
         )
     }
+}
+
+/** Offers the exported log to apps that can send it, such as mail or messengers. */
+private fun Context.shareLog(file: File) {
+    val uri = FileProvider.getUriForFile(this, "$packageName.provider", file)
+    val send = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.menu_send_log_subject, file.name))
+        .putExtra(Intent.EXTRA_TEXT, getString(R.string.menu_send_log_text))
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val chooser = Intent.createChooser(send, getString(R.string.menu_misc_send_log))
+    startActivity(chooser)
 }
 
 private fun LazyListScope.menuAccountItem(

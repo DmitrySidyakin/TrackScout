@@ -15,11 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.TextFieldValue
-import flow.designsystem.component.LocalSnackbarHostState
 import flow.designsystem.component.Scaffold
 import flow.designsystem.component.ThemePreviews
 import flow.designsystem.theme.AppTheme
@@ -35,15 +33,9 @@ internal fun LoginScreen(
     viewModel: LoginViewModel,
     back: () -> Unit,
 ) {
-    val resources = LocalContext.current.resources
     val keyboardController = LocalSoftwareKeyboardController.current
-    val snackbarState = LocalSnackbarHostState.current
     viewModel.collectSideEffect { sideEffect ->
         when (sideEffect) {
-            is LoginSideEffect.Error -> {
-                snackbarState.showSnackbar(resources.getString(flow.ui.R.string.error_something_goes_wrong))
-            }
-
             is LoginSideEffect.HideKeyboard -> keyboardController?.hide()
             is LoginSideEffect.Success -> back()
         }
@@ -108,6 +100,9 @@ internal fun LoginScreen(
                     onChanged = { onAction(LoginAction.CaptchaChanged(it)) },
                     onSubmit = { submit() },
                 )
+            }
+            if (state.error != null) {
+                LoginErrorText(state.error)
             }
             LoginButton(
                 modifier = Modifier.padding(AppTheme.spaces.large),

@@ -13,4 +13,11 @@
     <string name="login_screen_username_hint">Имя пользователя</string>
     <string name="login_screen_username_empty_label">Не может быть пустым</string>
     <string name="login_screen_wrong_credits_label">Неверный логин или пароль</string>
+    <string name="login_error_no_internet">Нет подключения к интернету.</string>
+    <string name="login_error_site_blocked">Нет доступа к rutracker.org: похоже, сайт заблокирован в вашей сети. Включите VPN и проверьте, что Flow не добавлен в его исключения, или настройте прокси в меню.</string>
+    <string name="login_error_site_not_responding">rutracker.org не отвечает. Проверьте VPN или прокси и попробуйте ещё раз.</string>
+    <string name="login_error_check_closed">Проверка сайта была закрыта, вход отменён. Чтобы войти, пройдите проверку до конца.</string>
+    <string name="login_error_timeout">Вход на сайте занял слишком много времени. Попробуйте ещё раз или смените сервер VPN.</string>
+    <string name="login_error_unexpected_page">rutracker.org вернул неожиданную страницу. Возможно, её подменяет VPN или провайдер: попробуйте другой сервер VPN.</string>
+    <string name="login_error_unknown">Не удалось войти. Попробуйте ещё раз.</string>
 </resources>

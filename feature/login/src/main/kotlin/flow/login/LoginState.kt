@@ -9,6 +9,8 @@ data class LoginState(
     val passwordInput: InputState = InputState.Initial,
     val captchaInput: InputState = InputState.Initial,
     val captcha: Captcha? = null,
+    /** The last sign-in failure that isn't about the entered credentials or captcha. */
+    val error: Throwable? = null,
 )
 
 sealed interface InputState {

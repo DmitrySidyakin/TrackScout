@@ -4,7 +4,9 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import flow.logger.api.LogStore
 import flow.logger.api.LoggerFactory
+import flow.logger.impl.LogStoreImpl
 import flow.logger.impl.LoggerFactoryImpl
 import javax.inject.Singleton
 
@@ -14,4 +16,7 @@ internal interface LoggerModule {
     @Binds
     @Singleton
     fun loggerFactory(impl: LoggerFactoryImpl): LoggerFactory
+
+    @Binds
+    fun logStore(impl: LogStoreImpl): LogStore
 }

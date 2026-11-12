@@ -12,6 +12,7 @@ dependencies {
 
     implementation(project(":core:common"))
     implementation(project(":core:dispatchers"))
+    implementation(project(":core:logger"))
     implementation(project(":core:models"))
     implementation(project(":core:network:api"))
     implementation(project(":core:preferences"))

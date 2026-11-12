@@ -6,3 +6,7 @@ plugins {
 android {
     namespace = "flow.logger"
 }
+
+dependencies {
+    implementation(libs.kotlinx.coroutines.core)
+}

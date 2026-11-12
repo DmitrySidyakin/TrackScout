@@ -6,14 +6,24 @@ import android.content.Context
 import android.content.Intent
 import android.content.MutableContextWrapper
 import android.view.ViewGroup
-import android.webkit.HttpAuthHandler
+import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
+import android.webkit.HttpAuthHandler
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import flow.auth.api.WebLoginResult
 import flow.auth.api.WebLoginService
+import flow.logger.api.LoggerFactory
 import flow.models.auth.Captcha
+import flow.models.auth.SignInPageException
+import flow.models.auth.SignInPageException.Reason.Closed
+import flow.models.auth.SignInPageException.Reason.Timeout
+import flow.models.auth.SignInPageException.Reason.UnexpectedPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,9 +33,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import me.rutrackersearch.app.BuildConfig
 import me.rutrackersearch.app.webview.WebViewProxy
 import org.json.JSONObject
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,7 +51,9 @@ import javax.inject.Singleton
 class WebLoginServiceImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val webViewProxy: WebViewProxy,
+    loggerFactory: LoggerFactory,
 ) : WebLoginService {
+    private val logger = loggerFactory.get("FlowAuth")
     private val mutex = Mutex()
     private val pageEvents = Channel<PageEvent>(Channel.CONFLATED)
     private val mutableShowPage = MutableStateFlow(false)
@@ -69,7 +81,7 @@ class WebLoginServiceImpl @Inject constructor(
                 webViewProxy.awaitApplied()
                 withTimeoutOrNull(LoginTimeoutMillis) {
                     signIn(username, password, captchaCode, captchaValue)
-                } ?: throw IOException("Signing in on the site timed out")
+                } ?: throw SignInPageException(Timeout, "Signing in on the site timed out")
             } finally {
                 mutableShowPage.value = false
             }
@@ -98,11 +110,11 @@ class WebLoginServiceImpl @Inject constructor(
             ExpiredSessionCookies.forEach { CookieManager.getInstance().setCookie(ForumUrl, it) }
             loginPage = loadPage { webView.loadUrl(LoginUrl) }
             if (loginPage.userId != null) {
-                throw IOException("Could not sign out the site's previous user")
+                throw SignInPageException(UnexpectedPage, "Could not sign out the site's previous user")
             }
         }
         if (!loginPage.hasLoginForm) {
-            throw IOException("No login form on the site's login page")
+            throw SignInPageException(UnexpectedPage, "No login form on the site's login page")
         }
         var submitScript = submitScript(username, password, captchaCode, captchaValue)
         var page = loadPage { webView.evaluateJavascript(submitScript, null) }
@@ -125,7 +137,7 @@ class WebLoginServiceImpl @Inject constructor(
             page.userId != null -> success(page)
             page.wrongCredentials -> WebLoginResult.WrongCredits(captcha)
             captcha != null -> WebLoginResult.CaptchaRequired(captcha)
-            else -> throw IOException("Unexpected page after submitting the login form")
+            else -> throw SignInPageException(UnexpectedPage, "Unexpected page after submitting the login form")
         }
     }
 
@@ -142,7 +154,7 @@ class WebLoginServiceImpl @Inject constructor(
             webView.evaluateJavascript(fillScript, null)
             while (true) {
                 when (val event = pageEvents.receive()) {
-                    is PageEvent.Closed -> throw IOException("Sign-in page was closed")
+                    is PageEvent.Closed -> throw SignInPageException(Closed, "Sign-in page was closed")
                     is PageEvent.Loaded -> {
                         val page = event.page
                         lastPage = page
@@ -160,7 +172,7 @@ class WebLoginServiceImpl @Inject constructor(
 
     private fun success(page: PageState): WebLoginResult.Success {
         val userId = requireNotNull(page.userId)
-        val token = sessionCookie() ?: throw IOException("No session cookie after sign in")
+        val token = sessionCookie() ?: throw SignInPageException(UnexpectedPage, "No session cookie after sign in")
         lastPage = null
         interruptedSubmits = 0
         return WebLoginResult.Success(userId, token)
@@ -176,7 +188,7 @@ class WebLoginServiceImpl @Inject constructor(
         load()
         while (true) {
             when (val event = pageEvents.receive()) {
-                is PageEvent.Closed -> throw IOException("Site check was closed")
+                is PageEvent.Closed -> throw SignInPageException(Closed, "Site check was closed")
                 is PageEvent.Loaded -> if (event.page.challenge) {
                     lastLoadChecked = true
                     showPage()
@@ -240,8 +252,45 @@ class WebLoginServiceImpl @Inject constructor(
             override fun onPageFinished(view: WebView, url: String?) {
                 proxyAuthAttempts = 0
                 view.evaluateJavascript(PageStateScript) { result ->
-                    val page = parsePageState(result) ?: return@evaluateJavascript
+                    val page = parsePageState(result)
+                    logger.d { "WebView page $url: $page" }
+                    page ?: return@evaluateJavascript
                     pageEvents.trySend(PageEvent.Loaded(page))
+                }
+                if (BuildConfig.DEBUG) {
+                    view.evaluateJavascript(DiagnosticsScript, null)
+                }
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: WebResourceError,
+            ) {
+                if (request.isForMainFrame) {
+                    logger.d { "WebView error ${request.url}: ${error.errorCode} ${error.description}" }
+                }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView,
+                request: WebResourceRequest,
+                errorResponse: WebResourceResponse,
+            ) {
+                if (request.isForMainFrame) {
+                    logger.d { "WebView HTTP ${errorResponse.statusCode} ${request.url}" }
+                }
+            }
+        }
+        if (BuildConfig.DEBUG) {
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                    // Only DiagnosticsScript's lines: the check page's scripts log a lot.
+                    val text = message.message()
+                    if (DiagnosticsPrefixes.any(text::startsWith)) {
+                        logger.d { "WebView $text" }
+                    }
+                    return true
                 }
             }
         }
@@ -316,6 +365,18 @@ class WebLoginServiceImpl @Inject constructor(
         val ExpiredSessionCookies = listOf("/forum/", "/").map { path ->
             "$SessionCookie=; Max-Age=0; Domain=.rutracker.org; Path=$path"
         }
+
+        /** Logs the page's text and the address Cloudflare sees the WebView come from. */
+        const val DiagnosticsScript = """(function() {
+            var text = (document.body ? document.body.innerText : '').replace(/\s+/g, ' ');
+            console.log('page "' + document.title + '": ' + text.substring(0, 400));
+            fetch('/cdn-cgi/trace').then(function(r) { return r.text(); }).then(function(t) {
+                var ip = /ip=.*/.exec(t);
+                console.log('WebView address: ' + (ip ? ip[0] : t.substring(0, 100)));
+            }).catch(function(e) { console.log('WebView address: unknown ' + e); });
+        })()"""
+
+        val DiagnosticsPrefixes = listOf("page \"", "WebView address")
 
         const val PageStateScript = """(function() {
             var user = document.getElementById('logged-in-username');

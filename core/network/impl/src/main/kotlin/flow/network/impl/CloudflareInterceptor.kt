@@ -1,9 +1,11 @@
 package flow.network.impl
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
+import flow.logger.api.LoggerFactory
 import flow.network.api.CloudflareChallengeException
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
@@ -22,7 +24,15 @@ import javax.inject.Inject
 internal class CloudflareInterceptor @Inject constructor(
     @ApplicationContext private val context: Context,
     private val challengeController: CloudflareChallengeController,
+    loggerFactory: LoggerFactory,
 ) : Interceptor {
+    private val logger = loggerFactory.get("FlowAuth")
+
+    /** Debuggable builds log rutracker responses and the app's address, to diagnose sign in. */
+    private val diagnostics: Boolean by lazy {
+        context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    }
+
     private val userAgent: String? by lazy {
         runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull()
     }
@@ -39,7 +49,13 @@ internal class CloudflareInterceptor @Inject constructor(
             val merged = listOfNotNull(cookies, cloudflareCookies).joinToString("; ")
             builder.header(CookieHeader, merged)
         }
+        if (diagnostics && request.isLogin()) {
+            logAddress(chain)
+        }
         val response = chain.proceed(builder.build())
+        if (diagnostics) {
+            logResponse(request, response)
+        }
         if (response.isCloudflareChallenge()) {
             response.close()
             // A blocked login is retried by signing in on the site's login page in a WebView
@@ -52,6 +68,35 @@ internal class CloudflareInterceptor @Inject constructor(
             throw CloudflareChallengeException(request.url.toString())
         }
         return response
+    }
+
+    /** Logs the address Cloudflare sees the app's requests come from. */
+    private fun logAddress(chain: Interceptor.Chain) {
+        runCatching {
+            val trace = Request.Builder().url(TraceUrl).build()
+            chain.proceed(trace).use { response ->
+                val ip = response.body.string().lineSequence().firstOrNull { it.startsWith("ip=") }
+                logger.d { "app request address: $ip" }
+            }
+        }.onFailure { error -> logger.d(error) { "app request address: unknown" } }
+    }
+
+    private fun logResponse(request: Request, response: Response) {
+        logger.d {
+            val page = if (request.isLogin() || response.code != 200) {
+                runCatching { response.peekBody(PeekBytes).string() }.getOrDefault("")
+                    .replace(Regex("<script[\\s\\S]*?</script>|<style[\\s\\S]*?</style>"), " ")
+                    .replace(Regex("<[^>]+>"), " ")
+                    .replace(Regex("\\s+"), " ")
+                    .take(LoggedPageChars)
+            } else {
+                ""
+            }
+            "app ${request.method} ${request.url.encodedPath}: ${response.code}" +
+                " cf-mitigated=${response.header(CloudflareMitigatedHeader)}" +
+                " cf-ray=${response.header("cf-ray")}" +
+                " challenge=${response.isCloudflareChallenge()} $page"
+        }
     }
 
     private fun Request.isLogin(): Boolean {
@@ -90,6 +135,9 @@ internal class CloudflareInterceptor @Inject constructor(
         const val CloudflareMitigatedHeader = "cf-mitigated"
         const val ChallengeBodyMarker = "_cf_chl_opt"
         const val ChallengeBodyPeekBytes = 64L * 1024
+        const val TraceUrl = "https://rutracker.org/cdn-cgi/trace"
+        const val PeekBytes = 256L * 1024
+        const val LoggedPageChars = 400
         val ChallengeStatusCodes = setOf(403, 503)
         val CloudflareCookiePrefixes = listOf("cf_", "__cf")
     }

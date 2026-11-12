@@ -5,6 +5,7 @@ import flow.auth.api.TokenProvider
 import flow.auth.api.WebLoginResult
 import flow.auth.api.WebLoginService
 import flow.common.SingleItemMutableSharedFlow
+import flow.logger.api.LoggerFactory
 import flow.models.auth.AuthResult
 import flow.models.auth.AuthState
 import flow.models.auth.Captcha
@@ -25,7 +26,10 @@ internal class AuthServiceImpl @Inject constructor(
     private val api: NetworkApi,
     private val webLoginService: WebLoginService,
     private val preferencesStorage: PreferencesStorage,
+    loggerFactory: LoggerFactory,
 ) : AuthService, TokenProvider {
+    private val logger = loggerFactory.get("FlowAuth")
+
     private val mutableAuthState = SingleItemMutableSharedFlow<AuthState>()
 
     /** Code of the captcha the web login is waiting for, see [login]. */
@@ -52,7 +56,9 @@ internal class AuthServiceImpl @Inject constructor(
         // answer has to be submitted there. Sending it with the app's own request (which may
         // pass Cloudflare now that the WebView holds clearance cookies) gets a new captcha back,
         // and the user is asked for captchas in a loop.
+        logger.d { "login: captcha=$captchaCode webCaptcha=$webCaptchaCode" }
         if (captchaValue != null && captchaCode != null && captchaCode == webCaptchaCode) {
+            logger.d { "login: answering the web login's captcha in the WebView" }
             return webLogin(username, password, captchaCode, captchaValue)
         }
         webCaptchaCode = null
@@ -65,8 +71,10 @@ internal class AuthServiceImpl @Inject constructor(
                 captchaValue = captchaValue,
             )
         } catch (e: CloudflareChallengeException) {
+            logger.d { "login: app request blocked by Cloudflare, signing in in the WebView" }
             return webLogin(username, password, captchaCode, captchaValue)
         }
+        logger.d { "login: app request result ${dto::class.simpleName}" }
         return when (dto) {
             is AuthResponseDto.CaptchaRequired -> {
                 AuthResult.CaptchaRequired(requireNotNull(dto.captcha.toCaptcha()))
@@ -92,6 +100,7 @@ internal class AuthServiceImpl @Inject constructor(
         captchaValue: String?,
     ): AuthResult {
         val result = webLoginService.login(username, password, captchaCode, captchaValue)
+        logger.d { "login: WebView result ${result::class.simpleName}" }
         webCaptchaCode = when (result) {
             is WebLoginResult.Success -> null
             is WebLoginResult.CaptchaRequired -> result.captcha.code

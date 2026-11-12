@@ -99,7 +99,7 @@ internal class LoginViewModel @Inject constructor(
 
     private fun onSubmitClick() = intent {
         postSideEffect(LoginSideEffect.HideKeyboard)
-        reduce { state.copy(isLoading = true) }
+        reduce { state.copy(isLoading = true, error = null) }
         val response = loginUseCase(
             state.usernameInput.value.text,
             state.passwordInput.value.text,
@@ -139,8 +139,7 @@ internal class LoginViewModel @Inject constructor(
 
             is AuthResult.Error -> {
                 logger.e(response.error) { "Login error" }
-                postSideEffect(LoginSideEffect.Error(response.error))
-                reduce { state.copy(isLoading = false) }
+                reduce { state.copy(isLoading = false, error = response.error) }
             }
         }
     }

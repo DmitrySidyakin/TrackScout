@@ -16,6 +16,9 @@
     <string name="menu_label_settings">Настройки</string>
     <string name="menu_misc_about">О приложении</string>
     <string name="menu_misc_contacts">Обратная связь</string>
+    <string name="menu_misc_send_log">Отправить лог</string>
+    <string name="menu_send_log_subject">Flow: лог (%1$s)</string>
+    <string name="menu_send_log_text">Лог Flow во вложении. В нём есть ваш логин rutracker и IP-адреса, пароли и cookie удалены. Опишите, пожалуйста, что происходило:</string>
     <string name="menu_misc_privacy">Политики конфиденциальности</string>
     <string name="menu_misc_rights">Информация для правообладателей</string>
     <string name="content_description_selected">Выбрано</string>

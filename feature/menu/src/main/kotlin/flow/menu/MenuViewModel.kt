@@ -9,6 +9,7 @@ import flow.domain.usecase.ObserveSettingsUseCase
 import flow.domain.usecase.SetBookmarksSyncPeriodUseCase
 import flow.domain.usecase.SetFavoritesSyncPeriodUseCase
 import flow.domain.usecase.SetThemeUseCase
+import flow.logger.api.LogStore
 import flow.logger.api.LoggerFactory
 import flow.models.settings.SyncPeriod
 import flow.models.settings.Theme
@@ -27,12 +28,13 @@ internal class MenuViewModel @Inject constructor(
     private val setBookmarksSyncPeriodUseCase: SetBookmarksSyncPeriodUseCase,
     private val setFavoritesSyncPeriodUseCase: SetFavoritesSyncPeriodUseCase,
     private val setThemeUseCase: SetThemeUseCase,
+    private val logStore: LogStore,
     loggerFactory: LoggerFactory,
 ) : ViewModel(), ContainerHost<MenuState, MenuSideEffect> {
     private val logger = loggerFactory.get("MenuViewModel")
 
     override val container: Container<MenuState, MenuSideEffect> = container(
-        initialState = MenuState(),
+        initialState = MenuState(canSendLog = logStore.isEnabled),
         onCreate = {
             repeatOnSubscription {
                 logger.d { "Start observing settings" }
@@ -43,6 +45,7 @@ internal class MenuViewModel @Inject constructor(
                             theme = settings.theme,
                             favoritesSyncPeriod = settings.favoritesSyncPeriod,
                             bookmarksSyncPeriod = settings.bookmarksSyncPeriod,
+                            canSendLog = logStore.isEnabled,
                         )
                     }
                 }
@@ -62,6 +65,7 @@ internal class MenuViewModel @Inject constructor(
             is MenuAction.PrivacyPolicyClick -> onPrivacyPolicyClick()
             is MenuAction.RightsClick -> onRightsClick()
             is MenuAction.SendFeedbackClick -> onSendFeedbackClick()
+            is MenuAction.SendLogClick -> onSendLogClick()
             is MenuAction.SetBookmarksSyncPeriod -> onSetBookmarksSyncPeriod(action.syncPeriod)
             is MenuAction.SetFavoritesSyncPeriod -> onSetFavoritesSyncPeriod(action.syncPeriod)
             is MenuAction.SetTheme -> onSetTheme(action.theme)
@@ -102,6 +106,15 @@ internal class MenuViewModel @Inject constructor(
 
     private fun onSendFeedbackClick() = intent {
         postSideEffect(MenuSideEffect.OpenLink(DeveloperEmail))
+    }
+
+    private fun onSendLogClick() = intent {
+        val file = runCatching { logStore.export() }
+            .onFailure { error -> logger.e(error) { "Could not export the log" } }
+            .getOrNull()
+        if (file != null) {
+            postSideEffect(MenuSideEffect.ShareLog(file))
+        }
     }
 
     private fun onSetBookmarksSyncPeriod(period: SyncPeriod) = intent {

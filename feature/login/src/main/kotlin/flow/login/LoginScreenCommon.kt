@@ -1,5 +1,8 @@
 package flow.login
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -16,6 +19,7 @@ import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDataType
@@ -27,7 +31,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.getSystemService
 import flow.designsystem.component.Button
 import flow.designsystem.component.CircularProgressIndicator
 import flow.designsystem.component.Icon
@@ -291,3 +297,25 @@ internal fun LoginButton(
         Text(stringResource(R.string.login_screen_action_sign_in))
     },
 )
+
+@Composable
+internal fun LoginErrorText(error: Throwable) {
+    val context = LocalContext.current
+    val loginError = error.toLoginError(isOnline = context.isOnline())
+    Text(
+        modifier = Modifier.padding(
+            horizontal = AppTheme.spaces.small,
+            vertical = AppTheme.spaces.medium,
+        ),
+        text = stringResource(loginError.messageRes),
+        color = AppTheme.colors.error,
+        style = AppTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
+}
+
+private fun Context.isOnline(): Boolean {
+    val connectivityManager = getSystemService<ConnectivityManager>() ?: return true
+    val capabilities = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+    return capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+}
