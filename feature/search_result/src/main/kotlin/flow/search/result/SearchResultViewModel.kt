@@ -55,37 +55,41 @@ internal class SearchResultViewModel @AssistedInject constructor(
             val enriched = enrichFilterUseCase(state.filter)
             mutableFilter.emit(enriched)
             addSearchHistoryUseCase(enriched)
+            // Not on subscription: the loaded pages and the scroll position should survive
+            // opening a topic and coming back.
+            observeSearchResults()
             repeatOnSubscription {
                 launch {
                     mutableFilter.collectLatest { filter ->
                         reduce { state.copy(filter = filter) }
                     }
                 }
-                launch {
-                    logger.d { "Start observing paging data" }
-                    observeSearchPagingDataUseCase(
-                        filterFlow = mutableFilter,
-                        actionsFlow = pagingActions,
-                        scope = viewModelScope,
-                    ).collectLatest { (data, loadingState) ->
-                        reduce {
-                            state.copy(
-                                searchContent = when {
-                                    data == null -> SearchResultContent.Initial
-                                    data.isEmpty() -> SearchResultContent.Empty
-                                    else -> SearchResultContent.Content(
-                                        torrents = data,
-                                        categories = data.mapNotNull { it.topic.category }.distinct(),
-                                    )
-                                },
-                                loadStates = loadingState,
-                            )
-                        }
-                    }
-                }
             }
         },
     )
+
+    private fun observeSearchResults() = intent {
+        logger.d { "Start observing paging data" }
+        observeSearchPagingDataUseCase(
+            filterFlow = mutableFilter,
+            actionsFlow = pagingActions,
+            scope = viewModelScope,
+        ).collectLatest { (data, loadingState) ->
+            reduce {
+                state.copy(
+                    searchContent = when {
+                        data == null -> SearchResultContent.Initial
+                        data.isEmpty() -> SearchResultContent.Empty
+                        else -> SearchResultContent.Content(
+                            torrents = data,
+                            categories = data.mapNotNull { it.topic.category }.distinct(),
+                        )
+                    },
+                    loadStates = loadingState,
+                )
+            }
+        }
+    }
 
     fun perform(action: SearchResultAction) {
         logger.d { "Perform $action" }
