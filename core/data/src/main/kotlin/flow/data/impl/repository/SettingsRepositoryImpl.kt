@@ -38,6 +38,10 @@ class SettingsRepositoryImpl @Inject constructor(
         updateSettings { copy(proxy = proxy) }
     }
 
+    override suspend fun getForumOrder() = preferencesStorage.getForumOrder()
+
+    override suspend fun setForumOrder(ids: List<String>) = preferencesStorage.setForumOrder(ids)
+
     private suspend fun updateSettings(update: Settings.() -> Settings) {
         val settings = preferencesStorage
             .getSettings()

@@ -1,4 +1,5 @@
 [versions]
+reorderable = "2.5.1"
 androidGradlePlugin = "9.0.0"
 androidxActivity = "1.12.3"
 androidxComposeBom = "2026.05.00"
@@ -42,6 +43,7 @@ room = "2.8.4"
 spotlessGradlePlugin = "8.4.0"
 
 [libraries]
+reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "androidxActivity" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "androidxComposeBom" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }

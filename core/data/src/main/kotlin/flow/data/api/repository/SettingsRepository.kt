@@ -13,4 +13,6 @@ interface SettingsRepository {
     suspend fun setFavoritesSyncPeriod(syncPeriod: SyncPeriod)
     suspend fun setBookmarksSyncPeriod(syncPeriod: SyncPeriod)
     suspend fun setProxy(proxy: Proxy)
+    suspend fun getForumOrder(): List<String>
+    suspend fun setForumOrder(ids: List<String>)
 }

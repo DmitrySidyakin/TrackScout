@@ -32,6 +32,11 @@ interface PreferencesStorage {
      */
     suspend fun getSettings(): Settings
 
+    /** Ids of the forum's root categories in the order the user arranged them; empty if never. */
+    suspend fun getForumOrder(): List<String>
+
+    suspend fun setForumOrder(ids: List<String>)
+
     suspend fun getRatingLaunchCount(): Int
 
     suspend fun setRatingLaunchCount(count: Int)

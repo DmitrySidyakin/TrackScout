@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
@@ -28,6 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import flow.designsystem.component.Body
 import flow.designsystem.component.BodyLarge
 import flow.designsystem.component.Divider
@@ -51,6 +56,9 @@ import flow.ui.component.getIllRes
 import flow.ui.component.getStringRes
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.ReorderableLazyListState
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 fun ForumScreen(
@@ -78,8 +86,28 @@ private fun ForumScreen(
 private fun ForumScreen(
     state: ForumState,
     onAction: (ForumAction) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val haptics = LocalHapticFeedback.current
+    // Root categories are dragged after a long press; the order is saved when one is dropped.
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        val fromId = from.key as? String ?: return@rememberReorderableLazyListState
+        val toId = to.key as? String ?: return@rememberReorderableLazyListState
+        onAction(ForumAction.Move(fromId, toId))
+    }
+    ForumList(state, listState, reorderState, haptics, onAction)
+}
+
+@Composable
+private fun ForumList(
+    state: ForumState,
+    listState: LazyListState,
+    reorderState: ReorderableLazyListState,
+    haptics: HapticFeedback,
+    onAction: (ForumAction) -> Unit,
 ) = LazyList(
     modifier = Modifier.fillMaxSize(),
+    state = listState,
     contentPadding = PaddingValues(vertical = AppTheme.spaces.large),
 ) {
     when (state) {
@@ -106,12 +134,21 @@ private fun ForumScreen(
         is ForumState.Loaded -> state.forum.forEach { item ->
             val rootCategory = item.item
             item(key = rootCategory.id) {
-                RootCategory(
-                    modifier = Modifier.animateItem(),
-                    rootCategory = rootCategory,
-                    isExpanded = item.expanded,
-                    onExpandClick = { onAction(ExpandClick(item)) },
-                )
+                ReorderableItem(reorderState, key = rootCategory.id) { isDragging ->
+                    RootCategory(
+                        modifier = Modifier.longPressDraggableHandle(
+                            onDragStarted = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onAction(ForumAction.DragStarted)
+                            },
+                            onDragStopped = { onAction(ForumAction.DragStopped) },
+                        ),
+                        rootCategory = rootCategory,
+                        isExpanded = item.expanded,
+                        isDragging = isDragging,
+                        onExpandClick = { onAction(ExpandClick(item)) },
+                    )
+                }
             }
             if (item.expanded) {
                 itemsIndexed(
@@ -136,12 +173,13 @@ private fun RootCategory(
     isExpanded: Boolean,
     onExpandClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isDragging: Boolean = false,
 ) {
     val elevation by animateDpAsState(
-        targetValue = if (isExpanded) {
-            AppTheme.elevations.medium
-        } else {
-            AppTheme.elevations.small
+        targetValue = when {
+            isDragging -> AppTheme.elevations.large
+            isExpanded -> AppTheme.elevations.medium
+            else -> AppTheme.elevations.small
         },
         label = "RootCategory_Elevation",
     )
@@ -155,6 +193,7 @@ private fun RootCategory(
         onClick = onExpandClick,
         shape = if (isExpanded) AppTheme.shapes.large.top() else AppTheme.shapes.large,
         tonalElevation = elevation,
+        shadowElevation = if (isDragging) AppTheme.elevations.large else AppTheme.elevations.zero,
     ) {
         Row(
             modifier = Modifier

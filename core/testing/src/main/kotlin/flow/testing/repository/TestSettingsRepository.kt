@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 class TestSettingsRepository : SettingsRepository {
     private val mutableSettings = MutableStateFlow(Settings())
+    private var forumOrder = emptyList<String>()
 
     override suspend fun getSettings(): Settings {
         return mutableSettings.value
@@ -36,5 +37,11 @@ class TestSettingsRepository : SettingsRepository {
     override suspend fun setProxy(proxy: Proxy) {
         val settings = mutableSettings.value.copy(proxy = proxy)
         mutableSettings.emit(settings)
+    }
+
+    override suspend fun getForumOrder(): List<String> = forumOrder
+
+    override suspend fun setForumOrder(ids: List<String>) {
+        forumOrder = ids
     }
 }

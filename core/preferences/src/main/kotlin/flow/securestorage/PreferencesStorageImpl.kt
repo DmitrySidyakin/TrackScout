@@ -122,6 +122,21 @@ internal class PreferencesStorageImpl @Inject constructor(
         }
     }
 
+    override suspend fun getForumOrder(): List<String> {
+        return withContext(dispatchers.io) {
+            settingsPreferences.getString(forumOrderKey, null)
+                ?.split(',')
+                ?.filter(String::isNotBlank)
+                .orEmpty()
+        }
+    }
+
+    override suspend fun setForumOrder(ids: List<String>) {
+        withContext(dispatchers.io) {
+            settingsPreferences.edit().putString(forumOrderKey, ids.joinToString(",")).apply()
+        }
+    }
+
     override suspend fun getRatingLaunchCount(): Int {
         return withContext(dispatchers.io) {
             ratingPreferences.getInt(ratingLaunchCountKey, 0)
@@ -175,6 +190,8 @@ internal class PreferencesStorageImpl @Inject constructor(
         const val proxyPortKey = "proxy_port"
         const val proxyUsernameKey = "proxy_username"
         const val proxyPasswordKey = "proxy_password"
+
+        const val forumOrderKey = "forum_order"
 
         const val ratingLaunchCountKey = "rating_launch_count"
         const val ratingDisabledKey = "rating_disabled"
