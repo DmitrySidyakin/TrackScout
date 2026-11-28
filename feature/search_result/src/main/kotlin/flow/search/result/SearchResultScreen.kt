@@ -33,6 +33,7 @@ import flow.designsystem.theme.AppTheme
 import flow.models.LoadState
 import flow.models.search.Filter
 import flow.models.search.Period
+import flow.navigation.ui.TabHomeButton
 import flow.search.result.filter.FilterBar
 import flow.ui.component.TopicListItem
 import flow.ui.component.appendItems
@@ -103,6 +104,7 @@ private fun SearchAppBar(
         )
     },
     actions = {
+        TabHomeButton()
         FilterButton(
             expanded = state.appBarExpanded,
             icon = state.filter.icon,

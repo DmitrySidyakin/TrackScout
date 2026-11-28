@@ -3,7 +3,8 @@ package flow.ui.platform
 import androidx.compose.runtime.staticCompositionLocalOf
 
 interface OpenFileHandler {
-    fun openFile(uri: String)
+    /** [title] and [posterUrl] describe a torrent for apps that show them, like TorrServe. */
+    fun openFile(uri: String, title: String? = null, posterUrl: String? = null)
 }
 
 val LocalOpenFileHandler = staticCompositionLocalOf<OpenFileHandler> {

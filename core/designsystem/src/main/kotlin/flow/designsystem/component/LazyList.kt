@@ -1,6 +1,5 @@
 package flow.designsystem.component
 
-import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
@@ -54,22 +53,25 @@ fun LazyList(
     LaunchedEffect(lastVisibleItemIndex) {
         onLastVisibleIndexChanged(lastVisibleItemIndex)
     }
-    val firstItem by remember {
-        derivedStateOf { state.firstVisibleItemIndex }
-    }
-    val canScrollUp by remember(firstItem) {
-        derivedStateOf { firstItem > 0 || state.firstVisibleItemScrollOffset > 0 }
-    }
     val scrollState = LocalScrollState.current
-    LaunchedEffect(canScrollUp) {
-        scrollState.canScrollUp = canScrollUp
+    LaunchedEffect(state.canScrollBackward) {
+        scrollState.canScrollUp = state.canScrollBackward
+    }
+    LaunchedEffect(state.canScrollForward) {
+        scrollState.canScrollDown = state.canScrollForward
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(Unit) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            scrollState.scrollUpEvents.collect {
-                Log.d("ScrollState", "Event collected")
-                state.scrollToItem(0)
+            scrollState.scrollEvents.collect { target ->
+                when (target) {
+                    ScrollTarget.Top -> state.scrollToItem(0)
+                    // The offset is clamped, so this lands at the very end of the last item.
+                    ScrollTarget.Bottom -> state.scrollToItem(
+                        index = (state.layoutInfo.totalItemsCount - 1).coerceAtLeast(0),
+                        scrollOffset = Int.MAX_VALUE,
+                    )
+                }
             }
         }
     }
@@ -101,17 +103,25 @@ private fun LazyListState.lastVisibleItemIndex(): Int {
     return visibleItemsInfo.lastOrNull()?.index ?: 0
 }
 
+internal enum class ScrollTarget { Top, Bottom }
+
 @Stable
 internal class ScrollState {
-    private val mutableScrollUpEvents = MutableSharedFlow<Unit>(replay = 1)
+    // No replay: a replayed event scrolled the list again whenever its screen was shown again,
+    // e.g. back to the top when returning from a topic.
+    private val mutableScrollEvents = MutableSharedFlow<ScrollTarget>(extraBufferCapacity = 1)
 
     var canScrollUp by mutableStateOf(false)
+    var canScrollDown by mutableStateOf(false)
 
-    val scrollUpEvents: Flow<Unit> = mutableScrollUpEvents.asSharedFlow()
+    val scrollEvents: Flow<ScrollTarget> = mutableScrollEvents.asSharedFlow()
 
-    fun scrollUp(): Boolean {
-        Log.d("ScrollState", "scrollUp called")
-        return mutableScrollUpEvents.tryEmit(Unit)
+    fun scrollUp() {
+        mutableScrollEvents.tryEmit(ScrollTarget.Top)
+    }
+
+    fun scrollDown() {
+        mutableScrollEvents.tryEmit(ScrollTarget.Bottom)
     }
 }
 

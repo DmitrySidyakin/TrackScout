@@ -14,7 +14,7 @@ class OpenLinkHandlerImpl(
 ) : OpenLinkHandler {
     private val logger = loggerFactory.get("OpenLinkHandlerImpl")
 
-    override fun openLink(link: String) {
+    override fun openLink(link: String, title: String?, posterUrl: String?) {
         runCatching {
             logger.d { "Open link=$link" }
             val forumUri = forumUri(link)
@@ -25,7 +25,8 @@ class OpenLinkHandlerImpl(
                 context.startActivity(intent)
             } else {
                 val uri = forumUri ?: link.toUri()
-                val intent = Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), null)
+                val viewIntent = Intent(Intent.ACTION_VIEW, uri).putTorrentExtras(title, posterUrl)
+                val intent = Intent.createChooser(viewIntent, null)
                 context.startActivity(intent)
             }
         }.onFailure { error ->

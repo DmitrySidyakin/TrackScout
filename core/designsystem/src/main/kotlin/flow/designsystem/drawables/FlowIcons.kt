@@ -50,6 +50,7 @@ import androidx.compose.material.icons.outlined.FirstPage
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Functions
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.ImageNotSupported
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Link
@@ -109,6 +110,7 @@ object FlowIcons {
     val FirstPage: Icon = Icon.ImageVectorIcon(MaterialIcons.FirstPage)
     val Forum: Icon = Icon.ImageVectorIcon(MaterialIconsAutoMirrored.ListAlt)
     val History: Icon = Icon.ImageVectorIcon(MaterialIcons.History)
+    val Home: Icon = Icon.ImageVectorIcon(MaterialIcons.Home)
     val ImagePlaceholder: Icon = Icon.ImageVectorIcon(MaterialIcons.ImageNotSupported)
     val InsertSuggest: Icon = Icon.ImageVectorIcon(MaterialIcons.Edit)
     val LastPage: Icon = Icon.ImageVectorIcon(MaterialIconsAutoMirrored.LastPage)
@@ -128,6 +130,7 @@ object FlowIcons {
     val PrevPage: Icon = Icon.ImageVectorIcon(MaterialIcons.ChevronLeft)
     val Reload: Icon = Icon.ImageVectorIcon(MaterialIcons.Sync)
     val Remove: Icon = Icon.ImageVectorIcon(MaterialIcons.Remove)
+    val ScrollToBottom: Icon = Icon.ImageVectorIcon(MaterialIcons.ExpandMore)
     val ScrollToTop: Icon = Icon.ImageVectorIcon(MaterialIcons.ExpandLess)
     val Search: Icon = Icon.ImageVectorIcon(MaterialIcons.Search)
     val Seeds: Icon = Icon.ImageVectorIcon(MaterialIcons.FileUpload)

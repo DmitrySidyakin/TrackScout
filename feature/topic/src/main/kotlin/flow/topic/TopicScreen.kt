@@ -66,6 +66,7 @@ import flow.models.search.Filter
 import flow.models.topic.Author
 import flow.models.topic.Post
 import flow.models.topic.TextContent
+import flow.navigation.ui.TabHomeButton
 import flow.ui.component.Avatar
 import flow.ui.component.RemoteImage
 import flow.ui.component.TorrentStatus
@@ -107,7 +108,11 @@ internal fun TopicScreen(
         when (sideEffect) {
             is TopicSideEffect.Back -> back()
             is TopicSideEffect.OpenCategory -> openCategory(sideEffect.id)
-            is TopicSideEffect.OpenFile -> openFileHandler.openFile(sideEffect.uri)
+            is TopicSideEffect.OpenFile -> openFileHandler.openFile(
+                uri = sideEffect.uri,
+                title = sideEffect.title,
+                posterUrl = sideEffect.posterUrl,
+            )
             is TopicSideEffect.OpenLogin -> openLogin()
             is TopicSideEffect.OpenSearch -> openSearch(sideEffect.filter)
             is TopicSideEffect.ShareLink -> shareLinkHandler.shareLink(sideEffect.link)
@@ -116,7 +121,7 @@ internal fun TopicScreen(
             is TopicSideEffect.ShowDownloadProgress -> downloadDialogState.show()
             is TopicSideEffect.ShowFavoriteToggleError -> snackbarHost.showSnackbar(favoriteToggleError)
             is TopicSideEffect.ShowLoginRequired -> loginRequestDialogState.show()
-            is TopicSideEffect.ShowMagnet -> magnetDialogState.show(sideEffect.link)
+            is TopicSideEffect.ShowMagnet -> magnetDialogState.show(sideEffect)
         }
     }
 
@@ -131,7 +136,7 @@ internal fun TopicScreen(
         is MagnetDialogState.Hide -> Unit
         is MagnetDialogState.Show -> MagnetDialog(
             link = state.link,
-            onOpenLink = { openLinkHandler.openLink(state.link) },
+            onOpenLink = { openLinkHandler.openLink(state.link, state.title, state.posterUrl) },
             onShareLink = { shareLinkHandler.shareLink(state.link) },
             onDismiss = magnetDialogState::hide,
         )
@@ -224,6 +229,7 @@ private fun TopicAppBar(
         )
     },
     actions = {
+        TabHomeButton()
         FavoriteAction(
             favoriteState = favoriteState,
             onAction = onAction,
@@ -249,6 +255,7 @@ private fun TorrentAppBar(
         )
     },
     actions = {
+        TabHomeButton()
         FavoriteAction(
             favoriteState = favoriteState,
             onAction = onAction,
@@ -711,8 +718,8 @@ private class MagnetDialogState {
     var state: State by mutableStateOf(Hide)
         private set
 
-    fun show(link: String) {
-        state = Show(link)
+    fun show(magnet: TopicSideEffect.ShowMagnet) {
+        state = Show(magnet.link, magnet.title, magnet.posterUrl)
     }
 
     fun hide() {
@@ -721,7 +728,7 @@ private class MagnetDialogState {
 
     sealed interface State
     data object Hide : State
-    data class Show(val link: String) : State
+    data class Show(val link: String, val title: String?, val posterUrl: String?) : State
 }
 
 @Composable
@@ -732,9 +739,7 @@ private fun rememberMagnetDialogState() = remember { MagnetDialogState() }
 private fun MagnetDialogPreview() {
     FlowTheme {
         CompositionLocalProvider(
-            LocalOpenLinkHandler provides object : OpenLinkHandler {
-                override fun openLink(link: String) = Unit
-            },
+            LocalOpenLinkHandler provides OpenLinkHandler.Companion.Stub,
             LocalShareLinkHandler provides object : ShareLinkHandler {
                 override fun shareLink(link: String) = Unit
             },

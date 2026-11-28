@@ -220,6 +220,14 @@ fun BackButton(onClick: () -> Unit) = IconButton(
 
 @Composable
 @NonRestartableComposable
+fun HomeButton(onClick: () -> Unit) = IconButton(
+    icon = FlowIcons.Home,
+    contentDescription = stringResource(R.string.designsystem_action_home),
+    onClick = onClick,
+)
+
+@Composable
+@NonRestartableComposable
 fun SearchButton(onClick: () -> Unit) = IconButton(
     icon = FlowIcons.Search,
     contentDescription = stringResource(R.string.designsystem_action_search),

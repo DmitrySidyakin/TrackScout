@@ -1,6 +1,9 @@
 <resources>
     <string name="designsystem_action_apply">Apply</string>
     <string name="designsystem_action_back">Back</string>
+    <string name="designsystem_action_home">Home</string>
+    <string name="designsystem_action_scroll_to_bottom">Scroll to the end</string>
+    <string name="designsystem_action_scroll_to_top">Scroll to the top</string>
     <string name="designsystem_action_cancel">Cancel</string>
     <string name="designsystem_action_clear">Clear text</string>
     <string name="designsystem_action_close">Close</string>

@@ -4,10 +4,10 @@ import flow.models.search.Filter
 
 internal sealed interface TopicSideEffect {
     data class OpenCategory(val id: String) : TopicSideEffect
-    data class OpenFile(val uri: String) : TopicSideEffect
+    data class OpenFile(val uri: String, val title: String?, val posterUrl: String?) : TopicSideEffect
     data class OpenSearch(val filter: Filter) : TopicSideEffect
     data class ShareLink(val link: String) : TopicSideEffect
-    data class ShowMagnet(val link: String) : TopicSideEffect
+    data class ShowMagnet(val link: String, val title: String?, val posterUrl: String?) : TopicSideEffect
     data object Back : TopicSideEffect
     data object OpenLogin : TopicSideEffect
     data object ShowAddCommentDialog : TopicSideEffect

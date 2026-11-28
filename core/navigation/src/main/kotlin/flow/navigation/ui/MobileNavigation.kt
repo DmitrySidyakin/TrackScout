@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -14,7 +15,6 @@ import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import flow.designsystem.component.Scaffold
 import flow.navigation.LocalDeepLinks
-import flow.navigation.NavigationState
 import flow.navigation.Navigator
 import flow.navigation.model.NavigationBarItem
 
@@ -27,6 +27,26 @@ fun MobileNavigation(
     val state = navigator.state
     val entries = state.toEntries(entryProvider = entryProvider)
 
+    CompositionLocalProvider(LocalTabNavigator provides navigator) {
+        MobileNavigationScaffold(navigator, navigationBarItems, entries)
+    }
+
+    val deepLinks = LocalDeepLinks.current
+    LaunchedEffect(deepLinks.initialDeepLink) {
+        deepLinks.initialDeepLink?.let(navigator::deeplink)
+    }
+    LaunchedEffect(deepLinks.deepLink) {
+        deepLinks.deepLink?.let(navigator::deeplink)
+    }
+}
+
+@Composable
+private fun MobileNavigationScaffold(
+    navigator: Navigator,
+    navigationBarItems: List<NavigationBarItem>,
+    entries: List<NavEntry<NavKey>>,
+) {
+    val state = navigator.state
     Scaffold(
         content = { padding ->
             NavDisplay(
@@ -53,12 +73,4 @@ fun MobileNavigation(
             }
         },
     )
-
-    val deepLinks = LocalDeepLinks.current
-    LaunchedEffect(deepLinks.initialDeepLink) {
-        deepLinks.initialDeepLink?.let(navigator::deeplink)
-    }
-    LaunchedEffect(deepLinks.deepLink) {
-        deepLinks.deepLink?.let(navigator::deeplink)
-    }
 }

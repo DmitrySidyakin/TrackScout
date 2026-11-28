@@ -38,6 +38,13 @@ class Navigator internal constructor(
         }
     }
 
+    /** Returns to the first screen of the current tab. */
+    fun popToRoot() {
+        logger.d { "popToRoot" }
+        val stack = state.currentBackStack
+        while (stack.size > 1) stack.removeLastOrNull()
+    }
+
     fun deeplink(uri: Uri) {
         logger.d { "deeplink: uri=$uri" }
         val route = deepLinkResolver(uri) ?: return

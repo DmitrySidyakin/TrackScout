@@ -11,8 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "me.rutrackersearch.app"
-        versionCode = 48
-        versionName = "4.7.2"
+        versionCode = 49
+        versionName = "4.7.3"
     }
 
     buildFeatures {

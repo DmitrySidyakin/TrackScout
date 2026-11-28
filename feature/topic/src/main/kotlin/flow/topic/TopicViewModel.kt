@@ -186,7 +186,8 @@ internal class TopicViewModel @AssistedInject constructor(
     }
 
     private fun onMagnetClick(link: String) = intent {
-        postSideEffect(TopicSideEffect.ShowMagnet(link))
+        val torrent = state.topicContent as? TopicContent.Torrent
+        postSideEffect(TopicSideEffect.ShowMagnet(link, torrent?.title, torrent?.data?.posterUrl))
     }
 
     private fun onTorrentFileClick(title: String) = intent {
@@ -205,7 +206,8 @@ internal class TopicViewModel @AssistedInject constructor(
     }
 
     private fun onOpenFileClick(uri: String) = intent {
-        postSideEffect(TopicSideEffect.OpenFile(uri))
+        val torrent = state.topicContent as? TopicContent.Torrent
+        postSideEffect(TopicSideEffect.OpenFile(uri, torrent?.title, torrent?.data?.posterUrl))
     }
 
     private fun createShareLink(): String {

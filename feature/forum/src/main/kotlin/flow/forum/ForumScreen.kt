@@ -1,6 +1,5 @@
 package flow.forum
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.RepeatMode
@@ -9,10 +8,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +19,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -104,13 +101,31 @@ private fun ForumScreen(
             }
         }
 
-        is ForumState.Loaded -> items(items = state.forum) { item ->
-            RootCategory(
-                rootCategory = item.item,
-                isExpanded = item.expanded,
-                onCategoryClick = { category -> onAction(CategoryClick(category)) },
-                onExpandClick = { onAction(ExpandClick(item)) },
-            )
+        // Each subcategory is a list item of its own: inside one big item a TV remote's focus
+        // skipped subcategories that were off screen.
+        is ForumState.Loaded -> state.forum.forEach { item ->
+            val rootCategory = item.item
+            item(key = rootCategory.id) {
+                RootCategory(
+                    modifier = Modifier.animateItem(),
+                    rootCategory = rootCategory,
+                    isExpanded = item.expanded,
+                    onExpandClick = { onAction(ExpandClick(item)) },
+                )
+            }
+            if (item.expanded) {
+                itemsIndexed(
+                    items = rootCategory.children,
+                    key = { _, category -> "${rootCategory.id}/${category.id}" },
+                ) { index, category ->
+                    Category(
+                        modifier = Modifier.animateItem(),
+                        category = category,
+                        isLast = index == rootCategory.children.lastIndex,
+                        onClick = { onAction(CategoryClick(category)) },
+                    )
+                }
+            }
         }
     }
 }
@@ -119,8 +134,8 @@ private fun ForumScreen(
 private fun RootCategory(
     rootCategory: ForumCategory,
     isExpanded: Boolean,
-    onCategoryClick: (ForumCategory) -> Unit,
     onExpandClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val elevation by animateDpAsState(
         targetValue = if (isExpanded) {
@@ -131,72 +146,82 @@ private fun RootCategory(
         label = "RootCategory_Elevation",
     )
     Surface(
-        modifier = Modifier.padding(
-            horizontal = AppTheme.spaces.large,
-            vertical = AppTheme.spaces.mediumSmall,
+        modifier = modifier.padding(
+            start = AppTheme.spaces.large,
+            end = AppTheme.spaces.large,
+            top = AppTheme.spaces.mediumSmall,
+            bottom = if (isExpanded) AppTheme.spaces.zero else AppTheme.spaces.mediumSmall,
         ),
         onClick = onExpandClick,
-        shape = AppTheme.shapes.large,
+        shape = if (isExpanded) AppTheme.shapes.large.top() else AppTheme.shapes.large,
         tonalElevation = elevation,
     ) {
-        Column {
-            Row(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppTheme.spaces.large)
+                .defaultMinSize(minHeight = AppTheme.sizes.default),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BodyLarge(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = AppTheme.spaces.large)
-                    .defaultMinSize(minHeight = AppTheme.sizes.default),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BodyLarge(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(
-                            horizontal = AppTheme.spaces.medium,
-                            vertical = AppTheme.spaces.large,
-                        ),
-                    text = rootCategory.name,
-                )
-                ExpandCollapseIcon(expanded = isExpanded)
-            }
-            AnimatedVisibility(
-                visible = isExpanded,
-                enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-                content = {
-                    Column {
-                        rootCategory.children.forEachIndexed { index, category ->
-                            Divider(modifier = Modifier.padding(horizontal = AppTheme.spaces.large))
-                            Surface(
-                                modifier = Modifier.defaultMinSize(
-                                    minHeight = AppTheme.sizes.default,
-                                ),
-                                onClick = { onCategoryClick(category) },
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(horizontal = AppTheme.spaces.extraLarge)
-                                        .fillMaxWidth(),
-                                    contentAlignment = Alignment.CenterStart,
-                                ) {
-                                    Body(
-                                        modifier = Modifier.padding(
-                                            horizontal = AppTheme.spaces.medium,
-                                            vertical = AppTheme.spaces.large,
-                                        ),
-                                        text = category.name,
-                                    )
-                                }
-                            }
-                            if (index == rootCategory.children.lastIndex) {
-                                Spacer(modifier = Modifier.height(AppTheme.spaces.large))
-                            }
-                        }
-                    }
-                },
+                    .weight(1f)
+                    .padding(
+                        horizontal = AppTheme.spaces.medium,
+                        vertical = AppTheme.spaces.large,
+                    ),
+                text = rootCategory.name,
             )
+            ExpandCollapseIcon(expanded = isExpanded)
         }
     }
 }
+
+/** A subcategory of an expanded root category, drawn as the continuation of its card. */
+@Composable
+private fun Category(
+    category: ForumCategory,
+    isLast: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.padding(
+            start = AppTheme.spaces.large,
+            end = AppTheme.spaces.large,
+            bottom = if (isLast) AppTheme.spaces.mediumSmall else AppTheme.spaces.zero,
+        ),
+        onClick = onClick,
+        shape = if (isLast) AppTheme.shapes.large.bottom() else AppTheme.shapes.rectangle,
+        tonalElevation = AppTheme.elevations.medium,
+    ) {
+        Column {
+            Divider(modifier = Modifier.padding(horizontal = AppTheme.spaces.large))
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = AppTheme.spaces.extraLarge)
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = AppTheme.sizes.default),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Body(
+                    modifier = Modifier.padding(
+                        horizontal = AppTheme.spaces.medium,
+                        vertical = AppTheme.spaces.large,
+                    ),
+                    text = category.name,
+                )
+            }
+            if (isLast) {
+                Spacer(modifier = Modifier.height(AppTheme.spaces.large))
+            }
+        }
+    }
+}
+
+private fun CornerBasedShape.top() = copy(bottomStart = CornerSize(0), bottomEnd = CornerSize(0))
+
+private fun CornerBasedShape.bottom() = copy(topStart = CornerSize(0), topEnd = CornerSize(0))
 
 @Composable
 private fun LoadingItem() {

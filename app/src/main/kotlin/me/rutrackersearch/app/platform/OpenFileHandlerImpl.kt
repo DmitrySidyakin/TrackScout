@@ -10,7 +10,7 @@ import java.net.URI
 class OpenFileHandlerImpl(
     private val context: Context,
 ) : OpenFileHandler {
-    override fun openFile(uri: String) {
+    override fun openFile(uri: String, title: String?, posterUrl: String?) {
         val fileUri = FileProvider.getUriForFile(
             context,
             context.applicationContext.packageName + ".provider",
@@ -18,6 +18,7 @@ class OpenFileHandlerImpl(
         )
         val openFileIntent = Intent(Intent.ACTION_VIEW, fileUri).apply {
             flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
+            putTorrentExtras(title, posterUrl)
         }
         val chooserIntent = Intent.createChooser(openFileIntent, null)
         context.startActivity(chooserIntent)

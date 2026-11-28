@@ -33,6 +33,7 @@ import flow.designsystem.drawables.FlowIcons
 import flow.designsystem.theme.AppTheme
 import flow.models.LoadState
 import flow.models.forum.Category
+import flow.navigation.ui.TabHomeButton
 import flow.navigation.viewModel
 import flow.ui.component.TopicListItem
 import flow.ui.component.VisibilityState
@@ -234,6 +235,7 @@ private fun CategoryAppBar(
         }
     },
     actions = {
+        TabHomeButton()
         SearchButton(onClick = { onAction(CategoryAction.SearchClick) })
         if (state is CategoryState.Category) {
             BookmarkButton(
