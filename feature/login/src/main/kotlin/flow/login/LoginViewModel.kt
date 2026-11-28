@@ -119,7 +119,12 @@ internal class LoginViewModel @Inject constructor(
                     state.copy(
                         isLoading = false,
                         captcha = response.captcha,
-                        captchaInput = InputState.Empty,
+                        // A new captcha after an answer: tell the user the code didn't work.
+                        captchaInput = if (state.captcha != null) {
+                            InputState.Invalid(TextFieldValue())
+                        } else {
+                            InputState.Empty
+                        },
                     )
                 }
             }

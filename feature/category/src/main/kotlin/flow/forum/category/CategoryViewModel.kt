@@ -50,6 +50,9 @@ internal class CategoryViewModel @AssistedInject constructor(
     override val container: Container<CategoryPageState, CategorySideEffect> = container(
         initialState = CategoryPageState(),
         onCreate = {
+            // Not on subscription: the loaded pages and the scroll position should survive
+            // opening a topic and coming back.
+            observeCategoryPages()
             repeatOnSubscription {
                 launch {
                     logger.d { "Start observing auth state" }
@@ -67,28 +70,29 @@ internal class CategoryViewModel @AssistedInject constructor(
                         reduce { state.copy(categoryState = categoryState) }
                     }
                 }
-                launch {
-                    logger.d { "Start observing paging data" }
-                    observeCategoryPagingDataUseCase(
-                        id = categoryId,
-                        actionsFlow = pagingActions,
-                        scope = viewModelScope,
-                    ).collectLatest { (data, loadStates) ->
-                        reduce {
-                            state.copy(
-                                categoryContent = when {
-                                    data == null -> CategoryContent.Initial
-                                    data.isEmpty() -> CategoryContent.Empty
-                                    else -> data.toContent()
-                                },
-                                loadStates = loadStates,
-                            )
-                        }
-                    }
-                }
             }
         },
     )
+
+    private fun observeCategoryPages() = intent {
+        logger.d { "Start observing paging data" }
+        observeCategoryPagingDataUseCase(
+            id = categoryId,
+            actionsFlow = pagingActions,
+            scope = viewModelScope,
+        ).collectLatest { (data, loadStates) ->
+            reduce {
+                state.copy(
+                    categoryContent = when {
+                        data == null -> CategoryContent.Initial
+                        data.isEmpty() -> CategoryContent.Empty
+                        else -> data.toContent()
+                    },
+                    loadStates = loadStates,
+                )
+            }
+        }
+    }
 
     fun perform(action: CategoryAction) {
         logger.d { "Perform $action" }

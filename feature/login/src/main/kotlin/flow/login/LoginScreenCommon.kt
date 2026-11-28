@@ -208,7 +208,7 @@ internal fun CaptchaInputField(
             stringResource(
                 when (state.captchaInput) {
                     is InputState.Empty -> R.string.login_screen_captcha_empty_label
-                    is InputState.Invalid -> R.string.login_screen_captcha_empty_label
+                    is InputState.Invalid -> R.string.login_screen_captcha_rejected_label
                     else -> R.string.login_screen_captcha_hint
                 },
             ),

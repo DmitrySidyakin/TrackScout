@@ -36,6 +36,10 @@ internal class AuthServiceImpl @Inject constructor(
     @Volatile
     private var webCaptchaCode: String? = null
 
+    /** Captcha answers in a row that the app's own login request got a new captcha for. */
+    @Volatile
+    private var rejectedCaptchaAnswers = 0
+
     override fun observeAuthState(): Flow<AuthState> = mutableAuthState
         .asSharedFlow()
         .onStart { emit(getAuthState()) }
@@ -75,8 +79,17 @@ internal class AuthServiceImpl @Inject constructor(
             return webLogin(username, password, captchaCode, captchaValue)
         }
         logger.d { "login: app request result ${dto::class.simpleName}" }
+        if (captchaValue == null || dto !is AuthResponseDto.CaptchaRequired) {
+            rejectedCaptchaAnswers = 0
+        }
         return when (dto) {
             is AuthResponseDto.CaptchaRequired -> {
+                if (captchaValue != null && ++rejectedCaptchaAnswers >= WebLoginAfterRejectedCaptchas) {
+                    // The site keeps asking the app for captchas: sign in on the site's page instead.
+                    logger.d { "login: captcha answers rejected $rejectedCaptchaAnswers times, signing in in the WebView" }
+                    rejectedCaptchaAnswers = 0
+                    return webLogin(username, password, null, null)
+                }
                 AuthResult.CaptchaRequired(requireNotNull(dto.captcha.toCaptcha()))
             }
 
@@ -145,6 +158,10 @@ internal class AuthServiceImpl @Inject constructor(
     private suspend fun saveAccount(account: Account) {
         preferencesStorage.saveAccount(account)
         mutableAuthState.emit(AuthState.Authorized(account.name, account.avatarUrl))
+    }
+
+    private companion object {
+        const val WebLoginAfterRejectedCaptchas = 2
     }
 
     private suspend fun getAuthState(): AuthState {

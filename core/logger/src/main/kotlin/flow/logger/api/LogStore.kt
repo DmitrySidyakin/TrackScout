@@ -5,7 +5,7 @@ import java.io.File
 /**
  * Keeps the app's log in a file so testers can send it, see [export].
  *
- * Only debug builds keep a log; in release builds [isEnabled] is false and [export] returns null.
+ * [isEnabled] tells whether the log can be sent.
  */
 interface LogStore {
     val isEnabled: Boolean

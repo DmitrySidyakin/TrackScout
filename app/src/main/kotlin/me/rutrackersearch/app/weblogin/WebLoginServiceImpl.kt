@@ -33,7 +33,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import me.rutrackersearch.app.BuildConfig
 import me.rutrackersearch.app.webview.WebViewProxy
 import org.json.JSONObject
 import javax.inject.Inject
@@ -63,6 +62,7 @@ class WebLoginServiceImpl @Inject constructor(
     private var lastPage: PageState? = null
     private var lastLoadChecked = false
     private var interruptedSubmits = 0
+    private var rejectedCaptchaAnswers = 0
 
     /** Whether the page has to be shown to the user: a Cloudflare check or a manual sign in. */
     val showPage: StateFlow<Boolean> = mutableShowPage.asStateFlow()
@@ -97,6 +97,7 @@ class WebLoginServiceImpl @Inject constructor(
         val webView = webView()
         val lastPage = lastPage
         val isCaptchaAnswer = captchaValue != null && lastPage?.captcha?.code == captchaCode
+        if (!isCaptchaAnswer) rejectedCaptchaAnswers = 0
         var loginPage = if (isCaptchaAnswer && lastPage != null) {
             lastPage
         } else {
@@ -133,6 +134,15 @@ class WebLoginServiceImpl @Inject constructor(
             }
         }
         val captcha = page.captcha
+        if (isCaptchaAnswer && page.userId == null && captcha != null && !page.wrongCredentials) {
+            // The site asked for another captcha after an answer: the answer was wrong, or it
+            // never reached the site in a way not recognised above. Don't keep the user answering
+            // captchas in a loop, let them finish signing in on the page itself.
+            logger.d { "WebView login: captcha answer rejected (${rejectedCaptchaAnswers + 1})" }
+            if (++rejectedCaptchaAnswers >= ManualSignInAfterRejectedCaptchas) {
+                return manualSignIn(username, password)
+            }
+        }
         return when {
             page.userId != null -> success(page)
             page.wrongCredentials -> WebLoginResult.WrongCredits(captcha)
@@ -148,6 +158,7 @@ class WebLoginServiceImpl @Inject constructor(
     private suspend fun manualSignIn(username: String, password: String): WebLoginResult {
         val webView = webView()
         val fillScript = fillScript(username, password)
+        logger.d { "WebView login: switching to manual sign in on the page" }
         mutableManualSignIn.value = true
         try {
             showPage()
@@ -175,6 +186,7 @@ class WebLoginServiceImpl @Inject constructor(
         val token = sessionCookie() ?: throw SignInPageException(UnexpectedPage, "No session cookie after sign in")
         lastPage = null
         interruptedSubmits = 0
+        rejectedCaptchaAnswers = 0
         return WebLoginResult.Success(userId, token)
     }
 
@@ -257,9 +269,7 @@ class WebLoginServiceImpl @Inject constructor(
                     page ?: return@evaluateJavascript
                     pageEvents.trySend(PageEvent.Loaded(page))
                 }
-                if (BuildConfig.DEBUG) {
-                    view.evaluateJavascript(DiagnosticsScript, null)
-                }
+                view.evaluateJavascript(DiagnosticsScript, null)
             }
 
             override fun onReceivedError(
@@ -282,16 +292,14 @@ class WebLoginServiceImpl @Inject constructor(
                 }
             }
         }
-        if (BuildConfig.DEBUG) {
-            webChromeClient = object : WebChromeClient() {
-                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                    // Only DiagnosticsScript's lines: the check page's scripts log a lot.
-                    val text = message.message()
-                    if (DiagnosticsPrefixes.any(text::startsWith)) {
-                        logger.d { "WebView $text" }
-                    }
-                    return true
+        webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                // Only DiagnosticsScript's lines: the check page's scripts log a lot.
+                val text = message.message()
+                if (DiagnosticsPrefixes.any(text::startsWith)) {
+                    logger.d { "WebView $text" }
                 }
+                return true
             }
         }
     }.also { webView = it }
@@ -359,6 +367,7 @@ class WebLoginServiceImpl @Inject constructor(
     private companion object {
         const val LoginTimeoutMillis = 5 * 60 * 1000L
         const val ManualSignInAfterInterruptions = 2
+        const val ManualSignInAfterRejectedCaptchas = 2
         const val ForumUrl = "https://rutracker.org/forum/"
         const val LoginUrl = "https://rutracker.org/forum/login.php"
         const val SessionCookie = "bb_session"
