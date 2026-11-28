@@ -1,7 +1,6 @@
 package flow.ui.component
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import flow.designsystem.component.Icon
 import flow.designsystem.component.Surface
 import flow.designsystem.component.Text
@@ -81,7 +80,7 @@ fun TorrentStatus(
                 item = item,
             )
             if (index < statusItems.lastIndex) {
-                Spacer(modifier = Modifier.width(AppTheme.spaces.small))
+                Spacer(modifier = Modifier.width(AppTheme.spaces.medium))
             }
         }
     }
@@ -92,27 +91,13 @@ private fun StatusItem(
     modifier: Modifier = Modifier,
     item: StatusItem,
 ) = Box(
-    modifier = modifier
-        .border(
-            width = Dp.Hairline,
-            color = when (item) {
-                is StatusItem.Date -> AppTheme.colors.onSurface
-                is StatusItem.Leaches -> AppTheme.colors.accentRed
-                is StatusItem.Seeds -> AppTheme.colors.accentGreen
-                is StatusItem.Size -> AppTheme.colors.accentBlue
-                is StatusItem.Status -> item.status.color
-            }.copy(alpha = 0.37f),
-            shape = AppTheme.shapes.small,
-        ),
+    modifier = modifier,
     contentAlignment = Alignment.Center,
 ) {
     when (item) {
         is StatusItem.Date -> Text(
-            modifier = Modifier.padding(
-                horizontal = AppTheme.spaces.mediumSmall,
-                vertical = AppTheme.spaces.small,
-            ),
             text = item.date,
+            color = AppTheme.colors.outline,
         )
 
         is StatusItem.Leaches -> StatusItemWithIcon(
@@ -133,11 +118,11 @@ private fun StatusItem(
             icon = FlowIcons.FileSize,
             contentDescription = stringResource(R.string.size),
             text = item.size,
-            tint = AppTheme.colors.accentBlue,
+            tint = AppTheme.colors.onSurface,
         )
 
         is StatusItem.Status -> if (item.status.isValid()) {
-            Box(modifier = Modifier.padding(AppTheme.spaces.small)) {
+            Box {
                 Icon(
                     icon = item.status.icon,
                     contentDescription = stringResource(item.status.resId),
@@ -162,10 +147,6 @@ private fun StatusItemWithIcon(
     text: String,
     tint: Color,
 ) = Row(
-    modifier = Modifier.padding(
-        horizontal = AppTheme.spaces.mediumSmall,
-        vertical = AppTheme.spaces.small,
-    ),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Icon(
@@ -177,6 +158,7 @@ private fun StatusItemWithIcon(
         modifier = Modifier.padding(start = AppTheme.spaces.extraSmall),
         text = text,
         color = tint,
+        fontWeight = FontWeight.SemiBold,
     )
 }
 

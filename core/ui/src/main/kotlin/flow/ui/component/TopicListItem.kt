@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,11 +43,12 @@ fun TopicListItem(
     onFavoriteClick: () -> Unit,
 ) {
     val (topic, isVisited, isFavorite) = topicModel
-    val alpha = if (dimVisited && isVisited) 0.5f else 1f
     TopicListItem(
-        modifier = modifier.alpha(alpha),
+        modifier = modifier,
         topic = topic,
         showCategory = showCategory,
+        // Only the title fades: seeds, size and the favourite button stay readable.
+        dimTitle = dimVisited && isVisited,
         action = {
             FavoriteButton(
                 modifier = Modifier.size(AppTheme.sizes.medium),
@@ -67,6 +67,7 @@ fun TopicListItem(
     showCategory: Boolean = true,
     containerColor: Color = AppTheme.colors.surface,
     contentColor: Color = AppTheme.colors.contentColorFor(containerColor),
+    dimTitle: Boolean = false,
     action: @Composable (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -76,6 +77,7 @@ fun TopicListItem(
             torrent = topic,
             showCategory = showCategory,
             contentColor = contentColor,
+            dimTitle = dimTitle,
             action = action,
             onClick = onClick,
         )
@@ -85,6 +87,7 @@ fun TopicListItem(
             topic = topic,
             showCategory = showCategory,
             contentColor = contentColor,
+            dimTitle = dimTitle,
             action = action,
             onClick = onClick,
         )
@@ -97,6 +100,7 @@ private fun Topic(
     topic: Topic,
     showCategory: Boolean = true,
     contentColor: Color,
+    dimTitle: Boolean = false,
     action: @Composable (() -> Unit)? = null,
     onClick: () -> Unit,
 ) = Surface(
@@ -127,6 +131,7 @@ private fun Topic(
             Text(
                 text = topic.title,
                 style = AppTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = if (dimTitle) AppTheme.colors.outline else Color.Unspecified,
             )
             topic.author?.let { author ->
                 BodySmall(
@@ -152,6 +157,7 @@ private fun Torrent(
     torrent: Torrent,
     showCategory: Boolean = true,
     contentColor: Color,
+    dimTitle: Boolean = false,
     action: @Composable (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -185,6 +191,7 @@ private fun Torrent(
                     Text(
                         text = torrent.title,
                         style = AppTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (dimTitle) AppTheme.colors.outline else Color.Unspecified,
                     )
                 }
                 if (action != null) {

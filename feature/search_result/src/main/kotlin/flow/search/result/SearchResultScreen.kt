@@ -35,6 +35,7 @@ import flow.models.search.Filter
 import flow.models.search.Period
 import flow.navigation.ui.TabHomeButton
 import flow.search.result.filter.FilterBar
+import flow.search.result.filter.FilterChips
 import flow.ui.component.TopicListItem
 import flow.ui.component.appendItems
 import flow.ui.component.emptyItem
@@ -191,6 +192,17 @@ private fun SearchResultList(
     ),
     onLastItemVisible = { onAction(SearchResultAction.ListBottomReached) },
 ) {
+    item(key = "filters") {
+        FilterChips(
+            modifier = Modifier.padding(bottom = AppTheme.spaces.small),
+            filter = state.filter,
+            onSelectSort = { onAction(SearchResultAction.SetSort(it)) },
+            onSelectOrder = { onAction(SearchResultAction.SetOrder(it)) },
+            onSelectPeriod = { onAction(SearchResultAction.SetPeriod(it)) },
+            onSelectAuthor = { onAction(SearchResultAction.SetAuthor(it)) },
+            onCategoriesClick = { onAction(SearchResultAction.ExpandAppBarClick) },
+        )
+    }
     when (state.loadStates.refresh) {
         is LoadState.Error -> errorItem(onRetryClick = { onAction(SearchResultAction.RetryClick) })
         is LoadState.Loading -> loadingItem()

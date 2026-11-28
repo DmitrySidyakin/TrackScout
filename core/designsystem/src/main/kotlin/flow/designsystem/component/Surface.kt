@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.LocalAbsoluteTonalElevation
@@ -12,6 +13,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +23,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import flow.designsystem.theme.AppTheme
 import flow.designsystem.theme.contentColorFor
 import kotlin.math.ln
@@ -69,6 +72,9 @@ fun Surface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val totalElevation = LocalAbsoluteTonalElevation.current + tonalElevation
+    // A TV remote or keyboard moves focus between clickable surfaces: ring the focused one.
+    val focused by interactionSource.collectIsFocusedAsState()
+    val focusBorder = if (focused) BorderStroke(2.dp, AppTheme.colors.primary) else border
     CompositionLocalProvider(
         LocalContentColor provides contentColor,
         LocalAbsoluteTonalElevation provides totalElevation,
@@ -78,7 +84,7 @@ fun Surface(
                 .surface(
                     color = color.atElevation(totalElevation),
                     shape = shape,
-                    border = border,
+                    border = focusBorder,
                     shadowElevation = shadowElevation,
                 )
                 .clickable(

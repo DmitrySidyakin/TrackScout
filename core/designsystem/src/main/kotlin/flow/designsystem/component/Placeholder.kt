@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.Alignment
@@ -182,9 +184,17 @@ internal fun Placeholder(
 @NonRestartableComposable
 internal fun Illustration(
     @DrawableRes resId: Int,
-) = Image(
-    modifier = Modifier.size(160.dp),
-    painter = painterResource(resId),
-    contentDescription = null, // TODO: add contentDescription
-    colorFilter = ColorFilter.tint(color = AppTheme.colors.primary),
-)
+) = Box(
+    modifier = Modifier
+        .size(168.dp)
+        .background(AppTheme.colors.primaryContainer.copy(alpha = 0.45f), CircleShape),
+    contentAlignment = Alignment.Center,
+) {
+    // A flat picture in the scheme's accent on a soft disc of it, calm on every palette.
+    Image(
+        modifier = Modifier.size(112.dp),
+        painter = painterResource(resId),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(color = AppTheme.colors.primary),
+    )
+}

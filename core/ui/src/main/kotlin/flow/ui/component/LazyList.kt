@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import flow.designsystem.component.CircularProgressIndicator
 import flow.designsystem.component.Empty
 import flow.designsystem.component.Error
-import flow.designsystem.component.Loading
 import flow.designsystem.component.Surface
 import flow.designsystem.component.Text
 import flow.designsystem.component.TextButton
@@ -74,7 +73,7 @@ fun LazyListScope.appendItems(
 fun LazyListScope.loadingItem(
     fillParentMaxSize: Boolean = true,
 ) = item {
-    Loading(
+    SkeletonList(
         modifier = if (fillParentMaxSize) Modifier.fillParentMaxSize() else Modifier,
     )
 }

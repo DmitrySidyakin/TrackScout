@@ -1,5 +1,6 @@
 <resources>
     <string name="topic_action_comments">Comments</string>
+    <string name="topic_jump_description">Description</string>
     <string name="topic_action_magnet" translatable="false">Magnet</string>
     <string name="topic_action_torrent" translatable="false">Torrent</string>
     <string name="topic_action_show_pagination">Show pagination</string>

@@ -6,13 +6,16 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +29,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -84,6 +88,7 @@ import flow.ui.platform.LocalOpenLinkHandler
 import flow.ui.platform.LocalShareLinkHandler
 import flow.ui.platform.OpenLinkHandler
 import flow.ui.platform.ShareLinkHandler
+import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -158,11 +163,24 @@ private fun TopicScreen(
     state: TopicState,
     postId: String?,
     onAction: (TopicAction) -> Unit,
+) {
+    // Shared with the header, whose Description / Comments chips scroll the posts.
+    val listState = rememberLazyListState()
+    TopicScreen(state, postId, listState, onAction)
+}
+
+@Composable
+private fun TopicScreen(
+    state: TopicState,
+    postId: String?,
+    listState: LazyListState,
+    onAction: (TopicAction) -> Unit,
 ) = Scaffold(
     topBar = { appBarState ->
         TopicAppBar(
             state = state,
             appBarState = appBarState,
+            listState = listState,
             onAction = onAction,
         )
     },
@@ -171,6 +189,7 @@ private fun TopicScreen(
             modifier = Modifier.padding(padding),
             state = state,
             postId = postId,
+            listState = listState,
             onAction = onAction,
         )
     },
@@ -188,6 +207,7 @@ private fun TopicScreen(
 private fun TopicAppBar(
     state: TopicState,
     appBarState: AppBarState,
+    listState: LazyListState,
     onAction: (TopicAction) -> Unit,
 ) {
     when (state.topicContent) {
@@ -207,6 +227,15 @@ private fun TopicAppBar(
             topicContent = state.topicContent,
             favoriteState = state.favoriteState,
             appBarState = appBarState,
+            // The first page starts with the description post, the comments follow it.
+            listState = listState.takeIf {
+                val firstPage = when (val pagination = state.paginationState) {
+                    is PaginationState.NoPagination -> true
+                    is PaginationState.Pagination -> pagination.page == 1
+                    is PaginationState.Initial -> false
+                }
+                firstPage && state.loadStates.prepend is LoadState.NotLoading
+            },
             onAction = onAction,
         )
     }
@@ -243,6 +272,7 @@ private fun TorrentAppBar(
     topicContent: TopicContent.Torrent,
     favoriteState: TopicFavoriteState,
     appBarState: AppBarState,
+    listState: LazyListState?,
     onAction: (TopicAction) -> Unit,
 ) = ExpandableAppBar(
     navigationIcon = { BackButton { onAction(TopicAction.BackClick) } },
@@ -267,106 +297,152 @@ private fun TorrentAppBar(
         )
     },
     expandableContent = {
+        TorrentHeader(topicContent = topicContent, listState = listState, onAction = onAction)
+    },
+    expanded = true,
+    appBarState = appBarState,
+)
+
+/**
+ * The torrent at a glance: poster beside its status, the two ways to download it, and chips
+ * that jump to the description or to the comments on the first page.
+ */
+@Composable
+private fun TorrentHeader(
+    topicContent: TopicContent.Torrent,
+    listState: LazyListState?,
+    onAction: (TopicAction) -> Unit,
+) = Column(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = AppTheme.spaces.large)
+        .padding(bottom = AppTheme.spaces.large),
+    verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.large),
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.large)) {
+        TorrentPoster(topicContent.data.posterUrl)
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppTheme.spaces.large),
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.medium),
         ) {
-            ProvideTextStyle(value = AppTheme.typography.labelMedium) {
+            topicContent.data.tags?.takeIf(String::isNotBlank)?.let { tags ->
+                BodySmall(text = tags, color = AppTheme.colors.outline)
+            }
+            ProvideTextStyle(value = AppTheme.typography.labelLarge) {
                 TorrentStatus(
-                    modifier = Modifier.padding(top = AppTheme.spaces.small),
                     status = topicContent.data.status,
                     size = topicContent.data.size,
                     seeds = topicContent.data.seeds,
                     leeches = topicContent.data.leeches,
                 )
             }
-            Row(
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.medium)) {
+        val permission = rememberPermissionState(Permission.WriteExternalStorage)
+        val permissionRationaleDialogState = rememberVisibilityState()
+        if (permissionRationaleDialogState.visible) {
+            WriteStoragePermissionRationaleDialog(
+                onOk = permission::requestPermission,
+                dismiss = permissionRationaleDialogState::hide,
+            )
+        }
+        Button(
+            modifier = Modifier
+                .weight(1f)
+                .height(52.dp),
+            text = stringResource(R.string.topic_action_torrent),
+            onClick = {
+                if (permission.status.isGranted) {
+                    onAction(TopicAction.TorrentFileClick(topicContent.title))
+                } else if (permission.status.shouldShowRationale) {
+                    permissionRationaleDialogState.show()
+                } else {
+                    permission.requestPermission()
+                }
+            },
+            color = AppTheme.colors.primary,
+        )
+        topicContent.data.magnetLink.takeIf { !it.isNullOrBlank() }?.let { link ->
+            Button(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = AppTheme.spaces.large),
-            ) {
-                val posterDialogState = rememberVisibilityState()
-                if (posterDialogState.visible) {
-                    TorrentPosterDialog(
-                        src = topicContent.data.posterUrl,
-                        onDismiss = posterDialogState::hide,
-                    )
-                }
-                RemoteImage(
-                    src = topicContent.data.posterUrl,
-                    onLoading = {
-                        Box(
-                            modifier = Modifier
-                                .size(AppTheme.sizes.default)
-                                .padding(AppTheme.spaces.medium)
-                                .size(AppTheme.sizes.medium),
-                            content = { CircularProgressIndicator() },
-                        )
-                    },
-                    onError = {
-                        Icon(
-                            modifier = Modifier
-                                .size(AppTheme.sizes.default)
-                                .padding(AppTheme.spaces.medium)
-                                .size(AppTheme.sizes.large),
-                            icon = FlowIcons.ImagePlaceholder,
-                            tint = AppTheme.colors.outline,
-                            contentDescription = stringResource(R.string.topic_poster_image),
-                        )
-                    },
-                    onSuccess = { painter ->
-                        Surface(
-                            modifier = Modifier.size(AppTheme.sizes.default),
-                            shape = AppTheme.shapes.small,
-                            onClick = posterDialogState::show,
-                        ) {
-                            Image(
-                                painter = painter,
-                                contentDescription = stringResource(R.string.topic_poster_image),
-                                contentScale = ContentScale.FillWidth,
-                            )
-                        }
-                    },
-                )
-                topicContent.data.magnetLink.takeIf { !it.isNullOrBlank() }?.let { link ->
-                    Spacer(modifier = Modifier.width(AppTheme.spaces.large))
-                    Button(
-                        modifier = Modifier.weight(1f),
-                        text = stringResource(R.string.topic_action_magnet),
-                        onClick = { onAction(TopicAction.MagnetClick(link)) },
-                        color = AppTheme.colors.accentRed,
-                    )
-                    Spacer(modifier = Modifier.width(AppTheme.spaces.large))
-                }
-                val permission = rememberPermissionState(Permission.WriteExternalStorage)
-                val permissionRationaleDialogState = rememberVisibilityState()
-                if (permissionRationaleDialogState.visible) {
-                    WriteStoragePermissionRationaleDialog(
-                        onOk = permission::requestPermission,
-                        dismiss = permissionRationaleDialogState::hide,
-                    )
-                }
-                Button(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(R.string.topic_action_torrent),
-                    onClick = {
-                        if (permission.status.isGranted) {
-                            onAction(TopicAction.TorrentFileClick(topicContent.title))
-                        } else if (permission.status.shouldShowRationale) {
-                            permissionRationaleDialogState.show()
-                        } else {
-                            permission.requestPermission()
-                        }
-                    },
-                    color = AppTheme.colors.accentBlue,
-                )
+                    .weight(1f)
+                    .height(52.dp),
+                text = stringResource(R.string.topic_action_magnet),
+                onClick = { onAction(TopicAction.MagnetClick(link)) },
+                color = AppTheme.colors.primaryContainer,
+            )
+        }
+    }
+    if (listState != null) {
+        val scope = rememberCoroutineScope()
+        Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.small)) {
+            JumpChip(stringResource(R.string.topic_jump_description)) {
+                scope.launch { listState.animateScrollToItem(0) }
+            }
+            JumpChip(stringResource(R.string.topic_action_comments)) {
+                scope.launch { listState.animateScrollToItem(1) }
             }
         }
-    },
-    expanded = true,
-    appBarState = appBarState,
-)
+    }
+}
+
+@Composable
+private fun TorrentPoster(posterUrl: String?) {
+    val posterDialogState = rememberVisibilityState()
+    if (posterDialogState.visible) {
+        TorrentPosterDialog(src = posterUrl, onDismiss = posterDialogState::hide)
+    }
+    Surface(
+        modifier = Modifier.size(width = 96.dp, height = 136.dp),
+        shape = AppTheme.shapes.large,
+        tonalElevation = AppTheme.elevations.medium,
+        onClick = posterDialogState::show,
+    ) {
+        RemoteImage(
+            src = posterUrl,
+            onLoading = {
+                Box(contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(modifier = Modifier.size(AppTheme.sizes.medium))
+                }
+            },
+            onError = {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        icon = FlowIcons.ImagePlaceholder,
+                        tint = AppTheme.colors.outline,
+                        contentDescription = stringResource(R.string.topic_poster_image),
+                    )
+                }
+            },
+            onSuccess = { painter ->
+                Image(
+                    painter = painter,
+                    contentDescription = stringResource(R.string.topic_poster_image),
+                    contentScale = ContentScale.Crop,
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun JumpChip(
+    label: String,
+    onClick: () -> Unit,
+) = Surface(
+    modifier = Modifier.height(36.dp),
+    onClick = onClick,
+    shape = AppTheme.shapes.circle,
+    border = BorderStroke(1.dp, AppTheme.colors.outlineVariant),
+) {
+    Box(
+        modifier = Modifier.padding(horizontal = AppTheme.spaces.large),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = label, style = AppTheme.typography.labelLarge)
+    }
+}
 
 @Composable
 private fun FavoriteAction(
@@ -410,10 +486,10 @@ private fun Pagination(
 private fun TopicContent(
     state: TopicState,
     postId: String?,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
     onAction: (TopicAction) -> Unit,
 ) {
-    val listState = rememberLazyListState()
     ScrollToPostEffect(listState, state, postId)
     TopicPosts(listState, state, modifier, onAction)
 }
