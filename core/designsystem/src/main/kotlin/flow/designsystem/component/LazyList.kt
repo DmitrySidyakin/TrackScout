@@ -60,6 +60,9 @@ fun LazyList(
     LaunchedEffect(state.canScrollForward) {
         scrollState.canScrollDown = state.canScrollForward
     }
+    LaunchedEffect(state.isScrollInProgress) {
+        scrollState.isScrolling = state.isScrollInProgress
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(Unit) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -113,6 +116,7 @@ internal class ScrollState {
 
     var canScrollUp by mutableStateOf(false)
     var canScrollDown by mutableStateOf(false)
+    var isScrolling by mutableStateOf(false)
 
     val scrollEvents: Flow<ScrollTarget> = mutableScrollEvents.asSharedFlow()
 

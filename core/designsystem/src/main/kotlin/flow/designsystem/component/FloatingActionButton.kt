@@ -8,24 +8,40 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import flow.designsystem.R
 import flow.designsystem.drawables.FlowIcons
 import flow.designsystem.drawables.Icon
 import flow.designsystem.theme.AppTheme
+import kotlinx.coroutines.delay
 
 /**
- * Scrolls the screen's list to its top or to its end. Hidden until the list is scrolled, so
- * it doesn't cover the first items; the button down is hidden at the end of the list.
+ * Scrolls the screen's list to its top or to its end. Shown while the list is being scrolled
+ * and for [HideDelayMillis] after, so it doesn't cover the content the rest of the time; never
+ * at the top of the list, and the button down not at its end.
  */
 @Composable
 fun ScrollBackFloatingActionButton(modifier: Modifier = Modifier) {
     val scrollState = LocalScrollState.current
+    var recentlyScrolled by remember { mutableStateOf(false) }
+    LaunchedEffect(scrollState.isScrolling) {
+        if (scrollState.isScrolling) {
+            recentlyScrolled = true
+        } else {
+            delay(HideDelayMillis)
+            recentlyScrolled = false
+        }
+    }
     AnimatedVisibility(
         modifier = modifier,
-        visible = scrollState.canScrollUp,
+        visible = scrollState.canScrollUp && recentlyScrolled,
         enter = fadeIn(),
         exit = fadeOut(),
     ) {
@@ -49,6 +65,8 @@ fun ScrollBackFloatingActionButton(modifier: Modifier = Modifier) {
         }
     }
 }
+
+private const val HideDelayMillis = 2_500L
 
 @Composable
 private fun ScrollButton(
