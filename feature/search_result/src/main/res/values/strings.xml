@@ -12,4 +12,7 @@
     <string name="search_screen_filter_sort_label">Sort by</string>
     <string name="search_screen_result_empty_subtitle">Try to use keywords or change filter parameters</string>
     <string name="search_screen_result_empty_title">Nothing found</string>
+    <string name="search_screen_chip_ascending">↑ Ascending</string>
+    <string name="search_screen_chip_descending">↓ Descending</string>
+    <string name="search_screen_chip_sort">By %1$s</string>
 </resources>

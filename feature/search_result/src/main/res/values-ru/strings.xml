@@ -13,4 +13,7 @@
     <string name="search_screen_filter_sort_label">Сортировать по</string>
     <string name="search_screen_result_empty_subtitle">Попробуйте использовать ключевые слова или изменить настройки фильтрации</string>
     <string name="search_screen_result_empty_title">Ничего не найдено</string>
+    <string name="search_screen_chip_ascending">↑ По возрастанию</string>
+    <string name="search_screen_chip_descending">↓ По убыванию</string>
+    <string name="search_screen_chip_sort">По %1$s</string>
 </resources>

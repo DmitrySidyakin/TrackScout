@@ -48,7 +48,8 @@ internal fun FilterChips(
 ) {
     item {
         DropdownChip(
-            label = stringResource(filter.sort.resId),
+            // The sort names complete "Sort by …"; a chip on its own reads "By date".
+            label = stringResource(R.string.search_screen_chip_sort, stringResource(filter.sort.resId).lowercase()),
             items = Sort.entries,
             itemLabel = { stringResource(it.resId) },
             onSelect = onSelectSort,
@@ -58,8 +59,8 @@ internal fun FilterChips(
     item {
         Chip(
             label = when (filter.order) {
-                Order.DESCENDING -> "↓ " + stringResource(Order.DESCENDING.resId)
-                Order.ASCENDING -> "↑ " + stringResource(Order.ASCENDING.resId)
+                Order.DESCENDING -> stringResource(R.string.search_screen_chip_descending)
+                Order.ASCENDING -> stringResource(R.string.search_screen_chip_ascending)
             },
             onClick = {
                 onSelectOrder(if (filter.order == Order.DESCENDING) Order.ASCENDING else Order.DESCENDING)
