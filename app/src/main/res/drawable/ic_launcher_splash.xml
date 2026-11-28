@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TrackScout: the letter T. Drawn inside the adaptive icon's 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#4055BC"
+        android:pathData="M38,34H70A5,5 0,0 1,70,44H38A5,5 0,0 1,38,34Z" />
+    <path
+        android:fillColor="#4055BC"
+        android:pathData="M49,40H59V71A5,5 0,0 1,49,71Z" />
+</vector>

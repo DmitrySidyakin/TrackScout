@@ -15,9 +15,6 @@ internal sealed interface MenuAction {
         val onConfirmAction: () -> Unit,
     ) : MenuAction
     data object LoginClick : MenuAction
-    data object PrivacyPolicyClick : MenuAction
-    data object RightsClick : MenuAction
-    data object SendFeedbackClick : MenuAction
     data object SendLogClick : MenuAction
     data class SetBookmarksSyncPeriod(val syncPeriod: SyncPeriod) : MenuAction
     data class SetFavoritesSyncPeriod(val syncPeriod: SyncPeriod) : MenuAction

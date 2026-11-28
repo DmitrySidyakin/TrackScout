@@ -15,12 +15,9 @@
     <string name="menu_label_misc">Другое</string>
     <string name="menu_label_settings">Настройки</string>
     <string name="menu_misc_about">О приложении</string>
-    <string name="menu_misc_contacts">Обратная связь</string>
     <string name="menu_misc_send_log">Отправить лог</string>
-    <string name="menu_send_log_subject">Flow: лог (%1$s)</string>
-    <string name="menu_send_log_text">Лог Flow во вложении. В нём есть ваш логин rutracker и IP-адреса, пароли и cookie удалены. Опишите, пожалуйста, что происходило:</string>
-    <string name="menu_misc_privacy">Политики конфиденциальности</string>
-    <string name="menu_misc_rights">Информация для правообладателей</string>
+    <string name="menu_send_log_subject">TrackScout: лог (%1$s)</string>
+    <string name="menu_send_log_text">Лог TrackScout во вложении. В нём есть ваш логин rutracker и IP-адреса, пароли и cookie удалены. Опишите, пожалуйста, что происходило:</string>
     <string name="content_description_selected">Выбрано</string>
     <string name="content_description_not_selected">Не выбрано</string>
     <string name="menu_settings_bookmarks_sync">Синхронизация закладок</string>
@@ -39,8 +36,12 @@
     <string name="sync_period_twelve_hours">Каждые 12 часов</string>
     <string name="sync_period_weekly">Раз в неделю</string>
 
-    <string name="theme_dark">Тёмная</string>
+    <string name="theme_dark">Синяя ночь</string>
+    <string name="theme_dusk">Сумерки</string>
     <string name="theme_dynamic">Адаптивная</string>
+    <string name="theme_ember">Уголь</string>
+    <string name="theme_graphite">Графит</string>
     <string name="theme_light">Светлая</string>
+    <string name="theme_pine">Хвоя</string>
     <string name="theme_system">Системная</string>
 </resources>

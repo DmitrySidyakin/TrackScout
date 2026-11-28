@@ -13,14 +13,15 @@ import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import flow.designsystem.component.Body
 import flow.designsystem.component.BodySmall
 import flow.designsystem.component.FavoriteButton
 import flow.designsystem.component.Label
 import flow.designsystem.component.LazyList
 import flow.designsystem.component.ProvideTextStyle
 import flow.designsystem.component.Surface
+import flow.designsystem.component.Text
 import flow.designsystem.component.ThemePreviews
 import flow.designsystem.theme.AppTheme
 import flow.designsystem.theme.FlowTheme
@@ -103,7 +104,7 @@ private fun Topic(
     onClick = onClick,
     shape = AppTheme.shapes.large,
     contentColor = contentColor,
-    tonalElevation = AppTheme.elevations.small,
+    tonalElevation = AppTheme.elevations.medium,
 ) {
     Row(
         modifier = Modifier.padding(
@@ -123,7 +124,10 @@ private fun Topic(
                     color = AppTheme.colors.primary,
                 )
             }
-            Body(topic.title)
+            Text(
+                text = topic.title,
+                style = AppTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            )
             topic.author?.let { author ->
                 BodySmall(
                     text = author.name,
@@ -156,7 +160,7 @@ private fun Torrent(
         onClick = onClick,
         shape = AppTheme.shapes.large,
         contentColor = contentColor,
-        tonalElevation = AppTheme.elevations.small,
+        tonalElevation = AppTheme.elevations.medium,
     ) {
         Column(
             modifier = Modifier.padding(
@@ -178,7 +182,10 @@ private fun Torrent(
                             color = AppTheme.colors.primary,
                         )
                     }
-                    Body(torrent.title)
+                    Text(
+                        text = torrent.title,
+                        style = AppTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    )
                 }
                 if (action != null) {
                     Box(

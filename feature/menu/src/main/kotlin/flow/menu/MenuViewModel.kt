@@ -62,9 +62,6 @@ internal class MenuViewModel @Inject constructor(
             is MenuAction.ClearHistoryConfirmation -> onClearHistoryConfirmation()
             is MenuAction.ConfirmableAction -> onConfirmableAction(action)
             is MenuAction.LoginClick -> onLoginClick()
-            is MenuAction.PrivacyPolicyClick -> onPrivacyPolicyClick()
-            is MenuAction.RightsClick -> onRightsClick()
-            is MenuAction.SendFeedbackClick -> onSendFeedbackClick()
             is MenuAction.SendLogClick -> onSendLogClick()
             is MenuAction.SetBookmarksSyncPeriod -> onSetBookmarksSyncPeriod(action.syncPeriod)
             is MenuAction.SetFavoritesSyncPeriod -> onSetFavoritesSyncPeriod(action.syncPeriod)
@@ -96,18 +93,6 @@ internal class MenuViewModel @Inject constructor(
         postSideEffect(MenuSideEffect.OpenLogin)
     }
 
-    private fun onPrivacyPolicyClick() = intent {
-        postSideEffect(MenuSideEffect.OpenLink(PrivacyPolicy))
-    }
-
-    private fun onRightsClick() = intent {
-        postSideEffect(MenuSideEffect.OpenLink(Copyrights))
-    }
-
-    private fun onSendFeedbackClick() = intent {
-        postSideEffect(MenuSideEffect.OpenLink(DeveloperEmail))
-    }
-
     private fun onSendLogClick() = intent {
         val file = runCatching { logStore.export() }
             .onFailure { error -> logger.e(error) { "Could not export the log" } }
@@ -131,10 +116,4 @@ internal class MenuViewModel @Inject constructor(
 
     private fun MenuAction.ConfirmableAction.toConfirmation() =
         MenuSideEffect.ShowConfirmation(title, confirmationMessage, onConfirmAction)
-
-    companion object {
-        private const val DeveloperEmail = "mailto:developer@flow-app.tech"
-        private const val Copyrights = "https://flow-app.tech/copyrights.html"
-        private const val PrivacyPolicy = "https://flow-app.tech/privacy-policy.html"
-    }
 }

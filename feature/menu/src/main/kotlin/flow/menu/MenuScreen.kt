@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,8 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import flow.account.AccountItem
 import flow.connection.ConnectionItem
@@ -43,6 +48,7 @@ import flow.designsystem.component.ThemePreviews
 import flow.designsystem.component.rememberConfirmationDialogState
 import flow.designsystem.drawables.FlowIcons
 import flow.designsystem.theme.AppTheme
+import flow.designsystem.theme.DarkPalette
 import flow.designsystem.theme.FlowTheme
 import flow.designsystem.theme.isMaterialYouAvailable
 import flow.menu.MenuAction.AboutClick
@@ -51,7 +57,6 @@ import flow.menu.MenuAction.ClearFavoritesConfirmation
 import flow.menu.MenuAction.ClearHistoryConfirmation
 import flow.menu.MenuAction.ConfirmableAction
 import flow.menu.MenuAction.LoginClick
-import flow.menu.MenuAction.SendFeedbackClick
 import flow.menu.MenuAction.SetBookmarksSyncPeriod
 import flow.menu.MenuAction.SetFavoritesSyncPeriod
 import flow.menu.MenuAction.SetTheme
@@ -64,7 +69,6 @@ import flow.ui.component.rememberVisibilityState
 import flow.ui.permissions.Permission
 import flow.ui.permissions.rememberPermissionState
 import flow.ui.permissions.shouldShowRationale
-import flow.ui.platform.LocalOpenLinkHandler
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 import java.io.File
@@ -84,7 +88,6 @@ private fun MenuScreen(
     viewModel: MenuViewModel,
     openLogin: () -> Unit,
 ) {
-    val openLinkHandler = LocalOpenLinkHandler.current
     val context = LocalContext.current
     val confirmationDialogState = rememberConfirmationDialogState()
     ConfirmationDialog(confirmationDialogState)
@@ -93,7 +96,6 @@ private fun MenuScreen(
     viewModel.collectSideEffect { sideEffect ->
         when (sideEffect) {
             is MenuSideEffect.OpenLogin -> openLogin()
-            is MenuSideEffect.OpenLink -> openLinkHandler.openLink(sideEffect.link)
             is MenuSideEffect.ShowAbout -> aboutDialogState.show()
             is MenuSideEffect.ShareLog -> context.shareLog(sideEffect.file)
             is MenuSideEffect.ShowConfirmation -> {
@@ -135,15 +137,16 @@ private fun MenuScreen(
             selected = theme,
             labelMapper = { theme -> stringResource(theme.resId) },
             iconMapper = { theme ->
-                Icon(
-                    icon = when (theme) {
-                        Theme.SYSTEM -> FlowIcons.ThemeSystem
-                        Theme.DYNAMIC -> FlowIcons.ThemeDynamic
-                        Theme.DARK -> FlowIcons.ThemeDark
-                        Theme.LIGHT -> FlowIcons.ThemeLight
-                    },
-                    contentDescription = null,
-                )
+                when (theme) {
+                    Theme.SYSTEM -> Icon(icon = FlowIcons.ThemeSystem, contentDescription = null)
+                    Theme.DYNAMIC -> Icon(icon = FlowIcons.ThemeDynamic, contentDescription = null)
+                    Theme.LIGHT -> Icon(icon = FlowIcons.ThemeLight, contentDescription = null)
+                    Theme.DARK -> PaletteSwatch(DarkPalette.Night)
+                    Theme.GRAPHITE -> PaletteSwatch(DarkPalette.Graphite)
+                    Theme.PINE -> PaletteSwatch(DarkPalette.Pine)
+                    Theme.DUSK -> PaletteSwatch(DarkPalette.Dusk)
+                    Theme.EMBER -> PaletteSwatch(DarkPalette.Ember)
+                }
             },
             onSelect = { theme -> onAction(SetTheme(theme)) },
         )
@@ -200,18 +203,6 @@ private fun MenuScreen(
             },
         )
         menuSectionLabel { Text(stringResource(R.string.menu_label_misc)) }
-        menuItem(
-            text = { Text(stringResource(R.string.menu_misc_rights)) },
-            onClick = { onAction(MenuAction.RightsClick) },
-        )
-        menuItem(
-            text = { Text(stringResource(R.string.menu_misc_privacy)) },
-            onClick = { onAction(MenuAction.PrivacyPolicyClick) },
-        )
-        menuItem(
-            text = { Text(stringResource(R.string.menu_misc_contacts)) },
-            onClick = { onAction(SendFeedbackClick) },
-        )
         if (state.canSendLog) {
             menuItem(
                 text = { Text(stringResource(R.string.menu_misc_send_log)) },
@@ -463,12 +454,6 @@ private fun AboutAppDialog(state: VisibilityState) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(stringResource(R.string.app_version, packageInfo.getAppVersionName()))
-                    Text(
-                        stringResource(
-                            R.string.app_copyright,
-                            Calendar.getInstance().get(Calendar.YEAR),
-                        ),
-                    )
                 }
             },
             confirmButton = {
@@ -512,6 +497,10 @@ private val Theme.resId: Int
         Theme.DYNAMIC -> R.string.theme_dynamic
         Theme.DARK -> R.string.theme_dark
         Theme.LIGHT -> R.string.theme_light
+        Theme.GRAPHITE -> R.string.theme_graphite
+        Theme.PINE -> R.string.theme_pine
+        Theme.DUSK -> R.string.theme_dusk
+        Theme.EMBER -> R.string.theme_ember
     }
 
 private val SyncPeriod.resId: Int
@@ -525,10 +514,29 @@ private val SyncPeriod.resId: Int
     }
 
 private fun Theme.Companion.availableValues(): List<Theme> {
-    return if (isMaterialYouAvailable()) {
-        Theme.entries
+    val modes = if (isMaterialYouAvailable()) {
+        listOf(Theme.SYSTEM, Theme.DYNAMIC, Theme.LIGHT)
     } else {
-        Theme.entries.filter { it != Theme.DYNAMIC }
+        listOf(Theme.SYSTEM, Theme.LIGHT)
+    }
+    return modes + listOf(Theme.DARK, Theme.GRAPHITE, Theme.PINE, Theme.DUSK, Theme.EMBER)
+}
+
+/** A dark colour scheme in miniature: its background with a dot of its accent. */
+@Composable
+private fun PaletteSwatch(palette: DarkPalette) {
+    Box(
+        modifier = Modifier
+            .size(24.dp)
+            .background(palette.background, CircleShape)
+            .border(1.dp, AppTheme.colors.outline, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .background(palette.primary, CircleShape),
+        )
     }
 }
 

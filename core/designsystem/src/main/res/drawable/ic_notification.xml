@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TrackScout: the letter T, as a white silhouette for notifications. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5,3H19A2,2 0,0 1,19,7H5A2,2 0,0 1,5,3Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10,5H14V19A2,2 0,0 1,10,19Z" />
+</vector>

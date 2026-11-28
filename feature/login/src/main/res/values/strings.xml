@@ -14,7 +14,7 @@
     <string name="login_screen_username_empty_label">User name required</string>
     <string name="login_screen_wrong_credits_label">Wrong name or password</string>
     <string name="login_error_no_internet">No internet connection.</string>
-    <string name="login_error_site_blocked">Cannot reach rutracker.org: the site seems to be blocked on your network. Turn on a VPN and make sure Flow is not excluded from it, or set up a proxy in the menu.</string>
+    <string name="login_error_site_blocked">Cannot reach rutracker.org: the site seems to be blocked on your network. Turn on a VPN and make sure TrackScout is not excluded from it, or set up a proxy in the menu.</string>
     <string name="login_error_site_not_responding">rutracker.org is not responding. Check your VPN or proxy and try again.</string>
     <string name="login_error_check_closed">The site check was closed, so signing in was cancelled. Complete the check to sign in.</string>
     <string name="login_error_timeout">Signing in on the site took too long. Try again or switch to another VPN server.</string>

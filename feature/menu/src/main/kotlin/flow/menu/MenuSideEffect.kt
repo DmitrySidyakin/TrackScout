@@ -5,7 +5,6 @@ import java.io.File
 
 internal sealed interface MenuSideEffect {
     data object OpenLogin : MenuSideEffect
-    data class OpenLink(val link: String) : MenuSideEffect
     data object ShowAbout : MenuSideEffect
     data class ShareLog(val file: File) : MenuSideEffect
     data class ShowConfirmation(

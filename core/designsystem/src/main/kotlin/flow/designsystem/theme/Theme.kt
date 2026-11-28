@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 fun FlowTheme(
     isDark: Boolean = isSystemInDarkTheme(),
     isDynamic: Boolean = isMaterialYouAvailable(),
+    darkPalette: DarkPalette = DarkPalette.Night,
     content: @Composable () -> Unit,
 ) {
     val colors = if (isDynamic && isMaterialYouAvailable()) {
@@ -24,7 +25,7 @@ fun FlowTheme(
         dynamicColors(context, isDark)
     } else {
         if (isDark) {
-            darkColors()
+            darkColors(darkPalette)
         } else {
             lightColors()
         }
