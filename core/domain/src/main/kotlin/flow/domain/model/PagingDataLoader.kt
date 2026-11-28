@@ -1,5 +1,6 @@
 package flow.domain.model
 
+import flow.common.runSuspendCatching
 import flow.logger.api.Logger
 import flow.models.LoadState
 import flow.models.Page
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -33,20 +35,27 @@ class PagingDataLoader<Item : Any, Data>(
 
     init {
         scope.launch {
-            actions.collectLatest { action ->
-                when (action) {
-                    is PagingAction.Append -> append()
-                    is PagingAction.Prepend -> prepend()
-                    is PagingAction.Refresh -> refresh(action.page)
-                    is PagingAction.Retry -> retry()
+            actions
+                // A list that is loading reports reaching its end as well (it holds only a
+                // loading item then); appending would cancel that load, so it waits.
+                .filter { action ->
+                    (action !is PagingAction.Append && action !is PagingAction.Prepend) ||
+                        !loadStates.isLoading()
                 }
-            }
+                .collectLatest { action ->
+                    when (action) {
+                        is PagingAction.Append -> append()
+                        is PagingAction.Prepend -> prepend()
+                        is PagingAction.Refresh -> refresh(action.page)
+                        is PagingAction.Retry -> retry()
+                    }
+                }
         }
     }
 
     private suspend fun refresh(start: Int) {
         logger.d { "refresh: start=$start" }
-        runCatching {
+        runSuspendCatching {
             items.clear()
             loadStates.refresh()
             pagination.start(start)
@@ -59,7 +68,7 @@ class PagingDataLoader<Item : Any, Data>(
             logger.d { "append" }
             val lastPage = pagination.lastPage
             if (lastPage < pagination.totalPages) {
-                runCatching {
+                runSuspendCatching {
                     loadStates.append()
                     fetchData(lastPage + 1)
                 }.onSuccess(::updateItems).onFailure(::onFailure)
@@ -72,7 +81,7 @@ class PagingDataLoader<Item : Any, Data>(
             logger.d { "prepend" }
             val firstPage = pagination.firstPage
             if (firstPage > 1) {
-                runCatching {
+                runSuspendCatching {
                     loadStates.prepend()
                     fetchData(firstPage - 1)
                 }.onSuccess(::updateItems).onFailure(::onFailure)
@@ -207,6 +216,10 @@ class PagingDataLoader<Item : Any, Data>(
 
         private fun MutableStateFlow<LoadStates>.isPrependError(): Boolean {
             return value.prepend is LoadState.Error
+        }
+
+        private fun MutableStateFlow<LoadStates>.isLoading(): Boolean {
+            return isRefresh() || isAppend() || isPrepend()
         }
 
         private fun MutableStateFlow<LoadStates>.idle() {
