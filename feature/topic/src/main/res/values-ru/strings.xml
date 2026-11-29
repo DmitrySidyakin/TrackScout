@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="topic_action_comments">Комментарии</string>
-    <string name="topic_jump_description">Описание</string>
     <string name="topic_action_show_pagination">Показать навигацию по страницам</string>
     <string name="topic_action_hide_pagination">Скрыть навигацию по страницам</string>
     <string name="topic_action_first_page">Первая страница</string>

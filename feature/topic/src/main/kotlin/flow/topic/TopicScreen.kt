@@ -2,11 +2,11 @@ package flow.topic
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,17 +27,26 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import flow.designsystem.component.AppBar
 import flow.designsystem.component.AppBarState
@@ -88,9 +97,9 @@ import flow.ui.platform.LocalOpenLinkHandler
 import flow.ui.platform.LocalShareLinkHandler
 import flow.ui.platform.OpenLinkHandler
 import flow.ui.platform.ShareLinkHandler
-import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
+import kotlin.math.roundToInt
 
 @Composable
 internal fun TopicScreen(
@@ -164,9 +173,10 @@ private fun TopicScreen(
     postId: String?,
     onAction: (TopicAction) -> Unit,
 ) {
-    // Shared with the header, whose Description / Comments chips scroll the posts.
     val listState = rememberLazyListState()
-    TopicScreen(state, postId, listState, onAction)
+    val headerState = remember { CollapsingHeaderState() }
+    CollapsingHeaderEffect(headerState, listState)
+    TopicScreen(state, postId, listState, headerState, onAction)
 }
 
 @Composable
@@ -174,19 +184,22 @@ private fun TopicScreen(
     state: TopicState,
     postId: String?,
     listState: LazyListState,
+    headerState: CollapsingHeaderState,
     onAction: (TopicAction) -> Unit,
 ) = Scaffold(
     topBar = { appBarState ->
         TopicAppBar(
             state = state,
             appBarState = appBarState,
-            listState = listState,
+            headerState = headerState,
             onAction = onAction,
         )
     },
     content = { padding ->
         TopicContent(
-            modifier = Modifier.padding(padding),
+            modifier = Modifier
+                .padding(padding)
+                .nestedScroll(headerState.nestedScrollConnection),
             state = state,
             postId = postId,
             listState = listState,
@@ -207,7 +220,7 @@ private fun TopicScreen(
 private fun TopicAppBar(
     state: TopicState,
     appBarState: AppBarState,
-    listState: LazyListState,
+    headerState: CollapsingHeaderState,
     onAction: (TopicAction) -> Unit,
 ) {
     when (state.topicContent) {
@@ -227,15 +240,7 @@ private fun TopicAppBar(
             topicContent = state.topicContent,
             favoriteState = state.favoriteState,
             appBarState = appBarState,
-            // The first page starts with the description post, the comments follow it.
-            listState = listState.takeIf {
-                val firstPage = when (val pagination = state.paginationState) {
-                    is PaginationState.NoPagination -> true
-                    is PaginationState.Pagination -> pagination.page == 1
-                    is PaginationState.Initial -> false
-                }
-                firstPage && state.loadStates.prepend is LoadState.NotLoading
-            },
+            headerState = headerState,
             onAction = onAction,
         )
     }
@@ -272,7 +277,7 @@ private fun TorrentAppBar(
     topicContent: TopicContent.Torrent,
     favoriteState: TopicFavoriteState,
     appBarState: AppBarState,
-    listState: LazyListState?,
+    headerState: CollapsingHeaderState,
     onAction: (TopicAction) -> Unit,
 ) = ExpandableAppBar(
     navigationIcon = { BackButton { onAction(TopicAction.BackClick) } },
@@ -297,36 +302,142 @@ private fun TorrentAppBar(
         )
     },
     expandableContent = {
-        TorrentHeader(topicContent = topicContent, listState = listState, onAction = onAction)
+        CollapsingHeader(
+            state = headerState,
+            expandedContent = { TorrentHeader(topicContent = topicContent, onAction = onAction) },
+            collapsedContent = { CompactTorrentHeader(topicContent = topicContent, onAction = onAction) },
+        )
     },
     expanded = true,
     appBarState = appBarState,
 )
 
 /**
- * The torrent at a glance: poster beside its status, the two ways to download it, and chips
- * that jump to the description or to the comments on the first page.
+ * How far the torrent header has shrunk, driven by the posts' scroll: scrolling down shrinks it
+ * before the posts move, and it grows back only once the posts reach the top. The height follows
+ * the finger, so there are no jumps between the full and the narrow header.
+ */
+@Stable
+private class CollapsingHeaderState {
+    /** Negative: how much shorter the narrow header is than the full one. */
+    var heightOffsetLimit by mutableFloatStateOf(0f)
+
+    /** From [heightOffsetLimit] (narrow) to 0 (full). */
+    var heightOffset by mutableFloatStateOf(0f)
+
+    val collapsedFraction: Float
+        get() = if (heightOffsetLimit < 0f) (heightOffset / heightOffsetLimit).coerceIn(0f, 1f) else 0f
+
+    val nestedScrollConnection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+            if (available.y < 0f) consume(available.y) else Offset.Zero
+
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+            if (available.y > 0f) consume(available.y) else Offset.Zero
+
+        // Never leave the header half shrunk: finish the move to the nearer of the two sizes.
+        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+            val fraction = collapsedFraction
+            if (fraction > 0f && fraction < 1f) {
+                animateTo(if (fraction < 0.5f) 0f else heightOffsetLimit)
+            }
+            return Velocity.Zero
+        }
+    }
+
+    private fun consume(delta: Float): Offset {
+        val old = heightOffset
+        heightOffset = (heightOffset + delta).coerceIn(heightOffsetLimit, 0f)
+        return Offset(0f, heightOffset - old)
+    }
+
+    suspend fun animateTo(target: Float) {
+        animate(initialValue = heightOffset, targetValue = target) { value, _ -> heightOffset = value }
+    }
+}
+
+/**
+ * Keeps the header in step with scrolls that don't come from the finger: a new page or a refresh
+ * puts the posts at the top, so the header grows back; a jump to a linked post narrows it.
+ */
+@Composable
+private fun CollapsingHeaderEffect(state: CollapsingHeaderState, listState: LazyListState) {
+    LaunchedEffect(state, listState) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+        }.collect { atTop ->
+            when {
+                atTop && state.heightOffset != 0f -> state.animateTo(0f)
+                !atTop && !listState.isScrollInProgress && state.heightOffset == 0f ->
+                    state.animateTo(state.heightOffsetLimit)
+            }
+        }
+    }
+}
+
+/** Shows [expandedContent] shrinking into [collapsedContent] as [state] collapses. */
+@Composable
+private fun CollapsingHeader(
+    state: CollapsingHeaderState,
+    expandedContent: @Composable () -> Unit,
+    collapsedContent: @Composable () -> Unit,
+) = Layout(
+    modifier = Modifier.clipToBounds(),
+    contents = listOf(expandedContent, collapsedContent),
+) { (expandedMeasurables, collapsedMeasurables), constraints ->
+    val childConstraints = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+    val expanded = expandedMeasurables.first().measure(childConstraints)
+    val collapsed = collapsedMeasurables.first().measure(childConstraints)
+    val limit = -(expanded.height - collapsed.height).coerceAtLeast(0).toFloat()
+    if (state.heightOffsetLimit != limit) {
+        state.heightOffsetLimit = limit
+        state.heightOffset = state.heightOffset.coerceIn(limit, 0f)
+    }
+    val fraction = state.collapsedFraction
+    val height = (expanded.height + state.heightOffset).roundToInt().coerceAtLeast(collapsed.height)
+    layout(constraints.maxWidth, height) {
+        // The full header fades out over the first half, the narrow one fades in over the second.
+        if (fraction < 1f) {
+            expanded.placeRelativeWithLayer(0, 0) { alpha = (1f - fraction * 2f).coerceIn(0f, 1f) }
+        }
+        if (fraction > 0f) {
+            collapsed.placeRelativeWithLayer(0, height - collapsed.height) {
+                alpha = (fraction * 2f - 1f).coerceIn(0f, 1f)
+            }
+        }
+    }
+}
+
+/**
+ * The torrent at a glance: a small poster beside the tags and status, and under them the two ways
+ * to download it across the screen.
  */
 @Composable
 private fun TorrentHeader(
     topicContent: TopicContent.Torrent,
-    listState: LazyListState?,
     onAction: (TopicAction) -> Unit,
 ) = Column(
     modifier = Modifier
         .fillMaxWidth()
         .padding(horizontal = AppTheme.spaces.large)
         .padding(bottom = AppTheme.spaces.large),
-    verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.large),
+    verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.medium),
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.large)) {
         TorrentPoster(topicContent.data.posterUrl)
+        // Fills the height of the poster: tags, status and the date the torrent was posted.
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.medium),
+            verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.small),
         ) {
             topicContent.data.tags?.takeIf(String::isNotBlank)?.let { tags ->
-                BodySmall(text = tags, color = AppTheme.colors.outline)
+                Text(
+                    text = tags,
+                    color = AppTheme.colors.outline,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = AppTheme.typography.bodySmall,
+                )
             }
             ProvideTextStyle(value = AppTheme.typography.labelLarge) {
                 TorrentStatus(
@@ -336,54 +447,96 @@ private fun TorrentHeader(
                     leeches = topicContent.data.leeches,
                 )
             }
+            topicContent.data.date?.takeIf(String::isNotBlank)?.let { date ->
+                ProvideTextStyle(value = AppTheme.typography.labelMedium) {
+                    TorrentStatus(date = date)
+                }
+            }
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.medium)) {
-        val permission = rememberPermissionState(Permission.WriteExternalStorage)
-        val permissionRationaleDialogState = rememberVisibilityState()
-        if (permissionRationaleDialogState.visible) {
-            WriteStoragePermissionRationaleDialog(
-                onOk = permission::requestPermission,
-                dismiss = permissionRationaleDialogState::hide,
-            )
-        }
-        Button(
-            modifier = Modifier
+        DownloadButtons(
+            topicContent = topicContent,
+            buttonModifier = Modifier
                 .weight(1f)
-                .height(52.dp),
-            text = stringResource(R.string.topic_action_torrent),
-            onClick = {
-                if (permission.status.isGranted) {
-                    onAction(TopicAction.TorrentFileClick(topicContent.title))
-                } else if (permission.status.shouldShowRationale) {
-                    permissionRationaleDialogState.show()
-                } else {
-                    permission.requestPermission()
-                }
-            },
-            color = AppTheme.colors.primary,
+                .height(48.dp),
+            onAction = onAction,
         )
-        topicContent.data.magnetLink.takeIf { !it.isNullOrBlank() }?.let { link ->
-            Button(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp),
-                text = stringResource(R.string.topic_action_magnet),
-                onClick = { onAction(TopicAction.MagnetClick(link)) },
-                color = AppTheme.colors.primaryContainer,
-            )
-        }
     }
-    if (listState != null) {
-        val scope = rememberCoroutineScope()
-        Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.small)) {
-            JumpChip(stringResource(R.string.topic_jump_description)) {
-                scope.launch { listState.animateScrollToItem(0) }
+}
+
+/**
+ * The header while reading the posts: seeds, leeches and size, and the download buttons in one
+ * narrow row. The buttons are trimmed to their labels so the size is never covered.
+ */
+@Composable
+private fun CompactTorrentHeader(
+    topicContent: TopicContent.Torrent,
+    onAction: (TopicAction) -> Unit,
+) = Row(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = AppTheme.spaces.large)
+        .padding(bottom = AppTheme.spaces.medium),
+    horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.small),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    ProvideTextStyle(value = AppTheme.typography.labelMedium) {
+        TorrentStatus(
+            modifier = Modifier.weight(1f),
+            size = topicContent.data.size,
+            seeds = topicContent.data.seeds,
+            leeches = topicContent.data.leeches,
+        )
+    }
+    DownloadButtons(
+        topicContent = topicContent,
+        buttonModifier = Modifier.height(36.dp),
+        contentPadding = PaddingValues(horizontal = AppTheme.spaces.mediumLarge),
+        onAction = onAction,
+    )
+}
+
+/** Torrent and Magnet buttons; asks for the storage permission before saving the .torrent. */
+@Composable
+private fun DownloadButtons(
+    topicContent: TopicContent.Torrent,
+    buttonModifier: Modifier,
+    // Material's default button padding.
+    contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+    onAction: (TopicAction) -> Unit,
+) {
+    val permission = rememberPermissionState(Permission.WriteExternalStorage)
+    val permissionRationaleDialogState = rememberVisibilityState()
+    if (permissionRationaleDialogState.visible) {
+        WriteStoragePermissionRationaleDialog(
+            onOk = permission::requestPermission,
+            dismiss = permissionRationaleDialogState::hide,
+        )
+    }
+    Button(
+        modifier = buttonModifier,
+        text = stringResource(R.string.topic_action_torrent),
+        contentPadding = contentPadding,
+        onClick = {
+            if (permission.status.isGranted) {
+                onAction(TopicAction.TorrentFileClick(topicContent.title))
+            } else if (permission.status.shouldShowRationale) {
+                permissionRationaleDialogState.show()
+            } else {
+                permission.requestPermission()
             }
-            JumpChip(stringResource(R.string.topic_action_comments)) {
-                scope.launch { listState.animateScrollToItem(1) }
-            }
-        }
+        },
+        color = AppTheme.colors.primary,
+    )
+    topicContent.data.magnetLink.takeIf { !it.isNullOrBlank() }?.let { link ->
+        Button(
+            modifier = buttonModifier,
+            text = stringResource(R.string.topic_action_magnet),
+            contentPadding = contentPadding,
+            onClick = { onAction(TopicAction.MagnetClick(link)) },
+            color = AppTheme.colors.primaryContainer,
+        )
     }
 }
 
@@ -394,7 +547,7 @@ private fun TorrentPoster(posterUrl: String?) {
         TorrentPosterDialog(src = posterUrl, onDismiss = posterDialogState::hide)
     }
     Surface(
-        modifier = Modifier.size(width = 96.dp, height = 136.dp),
+        modifier = Modifier.size(width = 64.dp, height = 90.dp),
         shape = AppTheme.shapes.large,
         tonalElevation = AppTheme.elevations.medium,
         onClick = posterDialogState::show,
@@ -423,24 +576,6 @@ private fun TorrentPoster(posterUrl: String?) {
                 )
             },
         )
-    }
-}
-
-@Composable
-private fun JumpChip(
-    label: String,
-    onClick: () -> Unit,
-) = Surface(
-    modifier = Modifier.height(36.dp),
-    onClick = onClick,
-    shape = AppTheme.shapes.circle,
-    border = BorderStroke(1.dp, AppTheme.colors.outlineVariant),
-) {
-    Box(
-        modifier = Modifier.padding(horizontal = AppTheme.spaces.large),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = label, style = AppTheme.typography.labelLarge)
     }
 }
 

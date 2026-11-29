@@ -3,6 +3,7 @@ package flow.designsystem.component
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
@@ -32,11 +33,13 @@ fun Button(
     onClick: () -> Unit,
     enabled: Boolean = true,
     color: Color = AppTheme.colors.primary,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
 ) = Button(
     modifier = modifier,
     onClick = onClick,
     enabled = enabled,
     color = color,
+    contentPadding = contentPadding,
 ) {
     Text(
         text = text,
@@ -52,6 +55,7 @@ fun Button(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     color: Color = AppTheme.colors.primary,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) = androidx.compose.material3.Button(
     modifier = modifier,
@@ -64,7 +68,7 @@ fun Button(
         disabledContainerColor = AppTheme.colors.onSurface.copy(alpha = 0.12f),
         disabledContentColor = AppTheme.colors.onSurface.copy(alpha = 0.37f),
     ),
-    contentPadding = ButtonDefaults.ContentPadding,
+    contentPadding = contentPadding,
     content = content,
 )
 
