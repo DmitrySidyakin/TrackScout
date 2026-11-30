@@ -49,6 +49,7 @@ internal class SearchInputViewModel @AssistedInject constructor(
             is SearchInputAction.SubmitClick -> onSubmit()
             is SearchInputAction.SuggestClick -> onSubmit(action.suggest.value)
             is SearchInputAction.SuggestEditClick -> onSuggestSelected(action.suggest)
+            is SearchInputAction.VoiceInput -> onVoiceInput(action.text)
         }
     }
 
@@ -77,6 +78,12 @@ internal class SearchInputViewModel @AssistedInject constructor(
         saveSuggestUseCase(query)
         postSideEffect(SearchInputSideEffect.HideKeyboard)
         postSideEffect(SearchInputSideEffect.OpenSearch(filter.copy(query = query)))
+    }
+
+    private fun onVoiceInput(text: String) = intent {
+        if (text.isBlank()) return@intent
+        reduce { state.copy(searchInput = text.toTextFieldValue()) }
+        onSubmit(text)
     }
 
     private fun onSuggestSelected(suggest: Suggest) = intent {

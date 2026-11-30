@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_input_voice_unavailable">Voice input failed. Choose another default voice input app in the device settings.</string>
+</resources>

@@ -56,6 +56,7 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.OpenInBrowser
@@ -117,6 +118,7 @@ object FlowIcons {
     val Leeches: Icon = Icon.ImageVectorIcon(MaterialIcons.FileDownload)
     val Logout: Icon = Icon.ImageVectorIcon(MaterialIconsAutoMirrored.Logout)
     val Menu: Icon = Icon.ImageVectorIcon(MaterialIcons.Menu)
+    val Microphone: Icon = Icon.ImageVectorIcon(MaterialIcons.Mic)
     val NewBadge: Icon = Icon.ImageVectorIcon(MaterialIcons.FiberNew)
     val NextPage: Icon = Icon.ImageVectorIcon(MaterialIcons.ChevronRight)
     val NoInternet: Icon = Icon.DrawableResourceIcon(R.drawable.ic_no_internet)

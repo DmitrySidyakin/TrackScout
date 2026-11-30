@@ -24,6 +24,7 @@
     <string name="designsystem_action_search">Поиск</string>
     <string name="designsystem_action_send">Отправить</string>
     <string name="designsystem_action_share">Поделиться</string>
+    <string name="designsystem_action_voice_search">Голосовой поиск</string>
     <string name="designsystem_action_yes">Да</string>
 
     <string name="designsystem_hint_search">Поиск…</string>

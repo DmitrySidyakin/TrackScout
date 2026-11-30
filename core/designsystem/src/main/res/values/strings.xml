@@ -23,6 +23,7 @@
     <string name="designsystem_action_search">Search</string>
     <string name="designsystem_action_send">Send</string>
     <string name="designsystem_action_share">Share</string>
+    <string name="designsystem_action_voice_search">Voice search</string>
     <string name="designsystem_action_yes">Yes</string>
 
     <string name="designsystem_hint_search">Search…</string>

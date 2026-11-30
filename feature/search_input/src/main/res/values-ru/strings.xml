@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_input_voice_unavailable">Голосовой ввод не сработал. Выберите другое приложение голосового ввода по умолчанию в настройках устройства.</string>
+</resources>
