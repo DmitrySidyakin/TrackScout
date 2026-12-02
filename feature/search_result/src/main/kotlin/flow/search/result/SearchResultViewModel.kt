@@ -20,6 +20,7 @@ import flow.models.forum.Category
 import flow.models.search.Filter
 import flow.models.search.Order
 import flow.models.search.Period
+import flow.models.search.QueryParts
 import flow.models.search.Sort
 import flow.models.topic.Author
 import flow.models.topic.Topic
@@ -105,6 +106,9 @@ internal class SearchResultViewModel @AssistedInject constructor(
             is SearchResultAction.SaveSectionClick -> intent { reduce { state.copy(saveSectionDialog = true) } }
             is SearchResultAction.SaveSectionDismiss -> intent { reduce { state.copy(saveSectionDialog = false) } }
             is SearchResultAction.SaveSection -> onSaveSection(action.title)
+            is SearchResultAction.RefineClick -> intent { reduce { state.copy(refineDialog = true) } }
+            is SearchResultAction.RefineDismiss -> intent { reduce { state.copy(refineDialog = false) } }
+            is SearchResultAction.SetQueryParts -> onSetQueryParts(action.parts)
             is SearchResultAction.SetAuthor -> onSetAuthor(action.author)
             is SearchResultAction.SetCategories -> onSetCategories(action.categories)
             is SearchResultAction.SetOrder -> onSetOrder(action.order)
@@ -145,6 +149,11 @@ internal class SearchResultViewModel @AssistedInject constructor(
         runSuspendCatching { addSectionUseCase(title, state.filter) }
             .onSuccess { postSideEffect(SearchResultSideEffect.ShowSectionSaved) }
             .onFailure { postSideEffect(SearchResultSideEffect.ShowFavoriteToggleError) }
+    }
+
+    private fun onSetQueryParts(parts: QueryParts) = intent {
+        reduce { state.copy(refineDialog = false) }
+        updateFilter { copy(query = parts.toQuery()) }
     }
 
     private fun onSetAuthor(author: Author?) = intent {

@@ -33,9 +33,11 @@ import flow.designsystem.theme.AppTheme
 import flow.models.LoadState
 import flow.models.search.Filter
 import flow.models.search.Period
+import flow.models.search.QueryParts
 import flow.navigation.ui.TabHomeButton
 import flow.search.result.filter.FilterBar
 import flow.search.result.filter.FilterChips
+import flow.search.result.filter.RefineDialog
 import flow.ui.component.SectionDialog
 import flow.ui.component.TopicListItem
 import flow.ui.component.appendItems
@@ -69,6 +71,13 @@ internal fun SearchResultScreen(
     }
     val state by viewModel.collectAsState()
     SearchResultScreen(state, viewModel::perform)
+    if (state.refineDialog) {
+        RefineDialog(
+            parts = QueryParts.parse(state.filter.query),
+            onApply = { viewModel.perform(SearchResultAction.SetQueryParts(it)) },
+            onDismiss = { viewModel.perform(SearchResultAction.RefineDismiss) },
+        )
+    }
     if (state.saveSectionDialog) {
         SectionDialog(
             initialTitle = state.defaultSectionTitle,
@@ -218,6 +227,7 @@ private fun SearchResultList(
             onSelectPeriod = { onAction(SearchResultAction.SetPeriod(it)) },
             onSelectAuthor = { onAction(SearchResultAction.SetAuthor(it)) },
             onCategoriesClick = { onAction(SearchResultAction.ExpandAppBarClick) },
+            onRefineClick = { onAction(SearchResultAction.RefineClick) },
         )
     }
     when (state.loadStates.refresh) {

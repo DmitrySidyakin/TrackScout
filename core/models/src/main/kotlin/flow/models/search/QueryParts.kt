@@ -1,0 +1,123 @@
+package flow.models.search
+
+/**
+ * A tracker query taken apart into what a release title says about a film:
+ * "Title / Original (Director) [1962, Франция, Италия, драма, BDRip 1080p]".
+ *
+ * The tracker has no year, country or genre filters, but its text search
+ * covers the title, and understands: space - AND, `|` - OR (binding tighter
+ * than AND, so `франция 1962|1963` is France in 1962 or 1963), `*` - a word's
+ * ending. So each part becomes one AND-ed group of alternatives.
+ */
+data class QueryParts(
+    val words: String = "",
+    val yearFrom: Int? = null,
+    val yearTo: Int? = null,
+    val countries: List<String> = emptyList(),
+    val genres: List<String> = emptyList(),
+) {
+    val hasRefinements: Boolean
+        get() = yearFrom != null || yearTo != null || countries.isNotEmpty() || genres.isNotEmpty()
+
+    /** The query for the tracker, or null when there is nothing to search for. */
+    fun toQuery(): String? = listOfNotNull(
+        words.trim().takeIf(String::isNotEmpty),
+        countries.alternatives(),
+        genres.alternatives(),
+        years()?.joinToString("|"),
+    ).takeIf(List<String>::isNotEmpty)?.joinToString(" ")
+
+    /**
+     * The tracker cuts a longer query off, and with it the last group: it
+     * keeps about 130 characters, counting the spaces it puts around `|`.
+     */
+    val fitsTrackerLimit: Boolean
+        get() = toQuery().orEmpty().let { it.length + 2 * it.count { c -> c == '|' } } <= TRACKER_QUERY_LIMIT
+
+    /** Years as few tokens as possible: whole decades as `197*`, the rest one by one. */
+    private fun years(): List<String>? {
+        val from = yearFrom ?: yearTo ?: return null
+        val to = yearTo ?: yearFrom ?: return null
+        val range = minOf(from, to)..maxOf(from, to)
+        val tokens = mutableListOf<String>()
+        var year = range.first
+        while (year <= range.last) {
+            if (year % 10 == 0 && year + 9 <= range.last) {
+                tokens += "${year / 10}*"
+                year += 10
+            } else {
+                tokens += year.toString()
+                year++
+            }
+        }
+        return tokens
+    }
+
+    companion object {
+        const val TRACKER_QUERY_LIMIT = 130
+
+        /**
+         * Takes a query apart: the first group of years, of known countries and
+         * of known genres become those parts; everything else stays in [words].
+         */
+        fun parse(query: String?): QueryParts {
+            if (query.isNullOrBlank()) return QueryParts()
+            // The site shows OR with spaces around it: "1962 | 1963".
+            val groups = query.trim().replace(Regex("""\s*\|\s*"""), "|").split(Regex("""\s+"""))
+            var parts = QueryParts()
+            val words = mutableListOf<String>()
+            for (group in groups) {
+                val alternatives = group.split('|').filter(String::isNotEmpty)
+                val years = alternatives.yearRange()
+                parts = when {
+                    alternatives.isEmpty() -> parts
+                    years != null && parts.yearFrom == null ->
+                        parts.copy(yearFrom = years.first, yearTo = years.last)
+                    alternatives.all(::isCountry) && parts.countries.isEmpty() ->
+                        parts.copy(countries = alternatives)
+                    alternatives.all(::isGenre) && parts.genres.isEmpty() ->
+                        parts.copy(genres = alternatives)
+                    else -> parts.also { words += group }
+                }
+            }
+            return parts.copy(words = words.joinToString(" "))
+        }
+
+        private fun List<String>.yearRange(): IntRange? {
+            val ranges = map { token ->
+                YEAR.matchEntire(token)?.let { it.value.toInt()..it.value.toInt() }
+                    ?: DECADE.matchEntire(token)?.let { val d = it.groupValues[1].toInt() * 10; d..d + 9 }
+                    ?: return null
+            }
+            if (ranges.isEmpty()) return null
+            return ranges.minOf(IntRange::first)..ranges.maxOf(IntRange::last)
+        }
+
+        private fun isCountry(word: String) = word.lowercase() in COUNTRIES
+        private fun isGenre(word: String) = word.lowercase() in GENRES
+
+        private val YEAR = Regex("""(1[89]\d\d|20\d\d)""")
+        private val DECADE = Regex("""(18\d|19\d|20\d)\*""")
+
+        // As release titles name them.
+        private val COUNTRIES = setOf(
+            "сша", "великобритания", "франция", "италия", "германия", "фрг", "гдр", "испания",
+            "португалия", "ссср", "россия", "украина", "беларусь", "казахстан", "грузия", "армения",
+            "япония", "китай", "гонконг", "тайвань", "корея", "индия", "таиланд", "иран", "турция",
+            "израиль", "египет", "канада", "мексика", "бразилия", "аргентина", "австралия",
+            "швеция", "дания", "норвегия", "финляндия", "исландия", "польша", "чехословакия",
+            "чехия", "словакия", "венгрия", "румыния", "болгария", "югославия", "сербия", "хорватия",
+            "греция", "бельгия", "нидерланды", "швейцария", "австрия", "ирландия", "люксембург",
+        )
+        private val GENRES = setOf(
+            "драма", "комедия", "мелодрама", "трагикомедия", "триллер", "боевик", "детектив",
+            "криминал", "нуар", "ужасы", "мистика", "фантастика", "фэнтези", "приключения",
+            "вестерн", "военный", "история", "исторический", "биография", "мюзикл", "музыка",
+            "семейный", "детский", "сказка", "мультфильм", "анимация", "документальный", "спорт",
+            "катастрофа", "пародия", "эротика", "экранизация",
+        )
+
+        private fun List<String>.alternatives(): String? =
+            map(String::trim).filter(String::isNotEmpty).takeIf(List<String>::isNotEmpty)?.joinToString("|")
+    }
+}

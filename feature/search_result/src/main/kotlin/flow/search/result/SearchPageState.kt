@@ -10,6 +10,7 @@ internal data class SearchPageState(
     val filter: Filter,
     val appBarExpanded: Boolean = false,
     val saveSectionDialog: Boolean = false,
+    val refineDialog: Boolean = false,
     val searchContent: SearchResultContent = SearchResultContent.Initial,
     val loadStates: LoadStates = LoadStates.Idle,
 )

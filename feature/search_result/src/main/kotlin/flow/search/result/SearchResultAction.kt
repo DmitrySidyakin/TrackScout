@@ -3,6 +3,7 @@ package flow.search.result
 import flow.models.forum.Category
 import flow.models.search.Order
 import flow.models.search.Period
+import flow.models.search.QueryParts
 import flow.models.search.Sort
 import flow.models.topic.Author
 import flow.models.topic.Topic
@@ -16,6 +17,7 @@ internal sealed interface SearchResultAction {
     data class SetPeriod(val period: Period) : SearchResultAction
     data class SetSort(val sort: Sort) : SearchResultAction
     data class SaveSection(val title: String) : SearchResultAction
+    data class SetQueryParts(val parts: QueryParts) : SearchResultAction
     data class TopicClick(val topicModel: TopicModel<out Topic>) : SearchResultAction
     data object BackClick : SearchResultAction
     data object ExpandAppBarClick : SearchResultAction
@@ -24,4 +26,6 @@ internal sealed interface SearchResultAction {
     data object SearchClick : SearchResultAction
     data object SaveSectionClick : SearchResultAction
     data object SaveSectionDismiss : SearchResultAction
+    data object RefineClick : SearchResultAction
+    data object RefineDismiss : SearchResultAction
 }

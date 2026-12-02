@@ -16,4 +16,17 @@
     <string name="search_screen_chip_ascending">↑ По возрастанию</string>
     <string name="search_screen_chip_descending">↓ По убыванию</string>
     <string name="search_screen_chip_sort">По %1$s</string>
+    <string name="search_screen_refine_chip">Год · страна · жанр</string>
+    <string name="search_screen_refine_title">Год, страна, жанр</string>
+    <string name="search_screen_refine_year_from">Годы с</string>
+    <string name="search_screen_refine_year_to">по</string>
+    <string name="search_screen_refine_countries">Страны</string>
+    <string name="search_screen_refine_countries_hint">Франция, Италия</string>
+    <string name="search_screen_refine_genres">Жанры</string>
+    <string name="search_screen_refine_genres_hint">драма, комедия</string>
+    <string name="search_screen_refine_hint">Как в названиях раздач: [1962, Франция, драма]. Несколько — через запятую, подойдёт любой.</string>
+    <string name="search_screen_refine_year_error">Год от 1880 до 2100</string>
+    <string name="search_screen_refine_too_long">Слишком длинно для трекера: сузьте годы или возьмите меньше стран и жанров</string>
+    <string name="search_screen_refine_apply">Применить</string>
+    <string name="search_screen_refine_clear">Сбросить</string>
 </resources>
