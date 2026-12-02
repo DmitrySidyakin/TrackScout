@@ -48,4 +48,13 @@
     <string name="section_dialog_save">Save</string>
     <string name="section_dialog_cancel">Cancel</string>
     <string name="section_saved">Section saved to Bookmarks</string>
+    <string name="query_parts_words">Words</string>
+    <string name="query_parts_year_from">Years from</string>
+    <string name="query_parts_year_to">to</string>
+    <string name="query_parts_countries">Countries</string>
+    <string name="query_parts_countries_hint">France, Italy</string>
+    <string name="query_parts_genres">Genres — any of those picked</string>
+    <string name="query_parts_hint">Searched in release titles: [1962, Франция, драма]. Several countries are separated by commas: any of them will do.</string>
+    <string name="query_parts_year_error">A year from 1880 to 2100</string>
+    <string name="query_parts_too_long">Too much for the tracker: narrow the years or take fewer countries and genres</string>
 </resources>

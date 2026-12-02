@@ -17,15 +17,6 @@
     <string name="search_screen_chip_sort">By %1$s</string>
     <string name="search_screen_refine_chip">Year · country · genre</string>
     <string name="search_screen_refine_title">Year, country, genre</string>
-    <string name="search_screen_refine_year_from">Years from</string>
-    <string name="search_screen_refine_year_to">to</string>
-    <string name="search_screen_refine_countries">Countries</string>
-    <string name="search_screen_refine_countries_hint">France, Italy</string>
-    <string name="search_screen_refine_genres">Genres</string>
-    <string name="search_screen_refine_genres_hint">drama, comedy</string>
-    <string name="search_screen_refine_hint">As in release titles: [1962, Франция, драма]. Several are separated by commas: any of them will do.</string>
-    <string name="search_screen_refine_year_error">A year from 1880 to 2100</string>
-    <string name="search_screen_refine_too_long">Too much for the tracker: narrow the years or take fewer countries and genres</string>
     <string name="search_screen_refine_apply">Apply</string>
     <string name="search_screen_refine_clear">Clear</string>
 </resources>

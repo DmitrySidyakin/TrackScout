@@ -49,4 +49,13 @@
     <string name="section_dialog_save">Сохранить</string>
     <string name="section_dialog_cancel">Отмена</string>
     <string name="section_saved">Раздел сохранён в Закладки</string>
+    <string name="query_parts_words">Слова</string>
+    <string name="query_parts_year_from">Годы с</string>
+    <string name="query_parts_year_to">по</string>
+    <string name="query_parts_countries">Страны</string>
+    <string name="query_parts_countries_hint">Франция, Италия</string>
+    <string name="query_parts_genres">Жанры — подойдёт любой из отмеченных</string>
+    <string name="query_parts_hint">Ищется в названиях раздач: [1962, Франция, драма]. Несколько стран — через запятую, подойдёт любая.</string>
+    <string name="query_parts_year_error">Год от 1880 до 2100</string>
+    <string name="query_parts_too_long">Слишком длинно для трекера: сузьте годы или возьмите меньше стран и жанров</string>
 </resources>

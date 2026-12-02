@@ -76,7 +76,7 @@ data class QueryParts(
                     alternatives.all(::isCountry) && parts.countries.isEmpty() ->
                         parts.copy(countries = alternatives)
                     alternatives.all(::isGenre) && parts.genres.isEmpty() ->
-                        parts.copy(genres = alternatives)
+                        parts.copy(genres = alternatives.map(String::lowercase))
                     else -> parts.also { words += group }
                 }
             }
@@ -94,7 +94,7 @@ data class QueryParts(
         }
 
         private fun isCountry(word: String) = word.lowercase() in COUNTRIES
-        private fun isGenre(word: String) = word.lowercase() in GENRES
+        private fun isGenre(word: String) = word.lowercase() in GENRE_SET
 
         private val YEAR = Regex("""(1[89]\d\d|20\d\d)""")
         private val DECADE = Regex("""(18\d|19\d|20\d)\*""")
@@ -109,13 +109,15 @@ data class QueryParts(
             "чехия", "словакия", "венгрия", "румыния", "болгария", "югославия", "сербия", "хорватия",
             "греция", "бельгия", "нидерланды", "швейцария", "австрия", "ирландия", "люксембург",
         )
-        private val GENRES = setOf(
-            "драма", "комедия", "мелодрама", "трагикомедия", "триллер", "боевик", "детектив",
-            "криминал", "нуар", "ужасы", "мистика", "фантастика", "фэнтези", "приключения",
-            "вестерн", "военный", "история", "исторический", "биография", "мюзикл", "музыка",
-            "семейный", "детский", "сказка", "мультфильм", "анимация", "документальный", "спорт",
-            "катастрофа", "пародия", "эротика", "экранизация",
+        /** Genres as release titles name them, the most common first. */
+        val GENRES: List<String> = listOf(
+            "драма", "комедия", "мелодрама", "триллер", "боевик", "детектив", "криминал",
+            "ужасы", "фантастика", "фэнтези", "приключения", "мистика", "военный", "история",
+            "биография", "вестерн", "семейный", "мюзикл", "музыка", "нуар", "трагикомедия",
+            "экранизация", "сказка", "детский", "мультфильм", "анимация", "документальный",
+            "спорт", "катастрофа", "пародия", "исторический", "эротика",
         )
+        private val GENRE_SET = GENRES.toSet()
 
         private fun List<String>.alternatives(): String? =
             map(String::trim).filter(String::isNotEmpty).takeIf(List<String>::isNotEmpty)?.joinToString("|")
