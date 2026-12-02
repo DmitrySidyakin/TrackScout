@@ -4,6 +4,7 @@ import flow.auth.api.AuthService
 import flow.data.api.repository.BookmarksRepository
 import flow.data.api.repository.FavoritesRepository
 import flow.data.api.repository.SearchHistoryRepository
+import flow.data.api.repository.SectionsRepository
 import flow.data.api.repository.SuggestsRepository
 import flow.data.api.repository.VisitedRepository
 import flow.dispatchers.api.Dispatchers
@@ -19,6 +20,7 @@ internal class LogoutUseCaseImpl @Inject constructor(
     private val bookmarksRepository: BookmarksRepository,
     private val favoritesRepository: FavoritesRepository,
     private val searchHistoryRepository: SearchHistoryRepository,
+    private val sectionsRepository: SectionsRepository,
     private val suggestsRepository: SuggestsRepository,
     private val visitedRepository: VisitedRepository,
     private val dispatchers: Dispatchers,
@@ -30,6 +32,7 @@ internal class LogoutUseCaseImpl @Inject constructor(
             bookmarksRepository.clear()
             favoritesRepository.clear()
             searchHistoryRepository.clear()
+            sectionsRepository.clear()
             suggestsRepository.clear()
             visitedRepository.clear()
         }

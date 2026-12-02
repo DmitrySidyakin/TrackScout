@@ -12,6 +12,7 @@ import flow.database.dao.FavoriteTopicDao
 import flow.database.dao.ForumCategoryDao
 import flow.database.dao.ForumMetadataDao
 import flow.database.dao.SearchHistoryDao
+import flow.database.dao.SectionDao
 import flow.database.dao.SuggestDao
 import flow.database.dao.VisitedTopicDao
 import flow.database.entity.BookmarkEntity
@@ -20,6 +21,7 @@ import flow.database.entity.FavoriteTopicEntity
 import flow.database.entity.ForumCategoryEntity
 import flow.database.entity.ForumMetadata
 import flow.database.entity.SearchHistoryEntity
+import flow.database.entity.SectionEntity
 import flow.database.entity.SuggestEntity
 import flow.database.entity.VisitedTopicEntity
 
@@ -31,10 +33,11 @@ import flow.database.entity.VisitedTopicEntity
         ForumCategoryEntity::class,
         ForumMetadata::class,
         SearchHistoryEntity::class,
+        SectionEntity::class,
         SuggestEntity::class,
         VisitedTopicEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -45,6 +48,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun forumCategoryDao(): ForumCategoryDao
     abstract fun forumMetadataDao(): ForumMetadataDao
     abstract fun searchHistoryDao(): SearchHistoryDao
+    abstract fun sectionDao(): SectionDao
     abstract fun suggestDao(): SuggestDao
     abstract fun visitedTopicDao(): VisitedTopicDao
 
@@ -62,6 +66,16 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP TABLE IF EXISTS `Endpoint`")
+            }
+        }
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `Section` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, `query` TEXT, `sort` TEXT NOT NULL, " +
+                        "`order` TEXT NOT NULL, `period` TEXT NOT NULL, `author` TEXT, `categories` TEXT)",
+                )
             }
         }
     }

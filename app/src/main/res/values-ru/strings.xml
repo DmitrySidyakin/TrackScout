@@ -12,4 +12,7 @@
 
     <string name="cloudflare_challenge_title">Проверка сайта</string>
     <string name="cloudflare_challenge_passed">Проверка пройдена, повторите запрос</string>
-    <string name="web_login_manual_hint">Введите код с картинки и нажмите «Вход» на странице</string></resources>
+    <string name="web_login_manual_hint">Введите код с картинки и нажмите «Вход» на странице</string>    <string name="label_bookmarks">Закладки</string>
+    <string name="tab_title_sections">Мои разделы</string>
+    <string name="tab_title_forum_bookmarks">Разделы форума</string>
+</resources>

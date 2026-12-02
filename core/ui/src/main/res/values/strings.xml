@@ -39,4 +39,13 @@
     <string name="seeds">Number of seeds</string>
     <string name="leeches">Number of leaches</string>
     <string name="size">Size</string>
+    <string name="section_dialog_title_save">Save as a section</string>
+    <string name="section_dialog_title_add">Add a section by link</string>
+    <string name="section_dialog_name">Name</string>
+    <string name="section_dialog_link">Tracker search link</string>
+    <string name="section_dialog_link_hint">From the site or another app: sections f=… and text nm=…</string>
+    <string name="section_dialog_link_error">Not a tracker search link: it needs f=… or nm=…</string>
+    <string name="section_dialog_save">Save</string>
+    <string name="section_dialog_cancel">Cancel</string>
+    <string name="section_saved">Section saved to Bookmarks</string>
 </resources>

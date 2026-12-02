@@ -12,4 +12,7 @@
 
     <string name="cloudflare_challenge_title">Site check</string>
     <string name="cloudflare_challenge_passed">Check passed, please retry</string>
-    <string name="web_login_manual_hint">Enter the captcha and tap «Login» on the page</string></resources>
+    <string name="web_login_manual_hint">Enter the captcha and tap «Login» on the page</string>    <string name="label_bookmarks">Bookmarks</string>
+    <string name="tab_title_sections">My sections</string>
+    <string name="tab_title_forum_bookmarks">Forum sections</string>
+</resources>

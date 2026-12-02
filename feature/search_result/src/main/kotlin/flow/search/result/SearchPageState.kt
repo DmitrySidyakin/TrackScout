@@ -9,6 +9,7 @@ import flow.models.topic.Torrent
 internal data class SearchPageState(
     val filter: Filter,
     val appBarExpanded: Boolean = false,
+    val saveSectionDialog: Boolean = false,
     val searchContent: SearchResultContent = SearchResultContent.Initial,
     val loadStates: LoadStates = LoadStates.Idle,
 )
@@ -28,3 +29,9 @@ internal val SearchPageState.categories
         is SearchResultContent.Empty -> emptyList()
         is SearchResultContent.Initial -> emptyList()
     }
+
+/** A name to offer for the search saved as a section: its text, else its forum sections. */
+internal val SearchPageState.defaultSectionTitle: String
+    get() = filter.query?.takeIf(String::isNotBlank)
+        ?: filter.categories?.map(Category::name)?.filter(String::isNotBlank)?.joinToString(", ")
+        ?: ""

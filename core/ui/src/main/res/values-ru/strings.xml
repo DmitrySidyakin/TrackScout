@@ -40,4 +40,13 @@
     <string name="seeds">Количество раздающих</string>
     <string name="leeches">Количество качающих</string>
     <string name="size">Размер</string>
+    <string name="section_dialog_title_save">Сохранить как раздел</string>
+    <string name="section_dialog_title_add">Добавить раздел по ссылке</string>
+    <string name="section_dialog_name">Название</string>
+    <string name="section_dialog_link">Ссылка на поиск по трекеру</string>
+    <string name="section_dialog_link_hint">С сайта или из другого приложения: разделы f=… и текст nm=…</string>
+    <string name="section_dialog_link_error">Это не ссылка на поиск по трекеру: нужен f=… или nm=…</string>
+    <string name="section_dialog_save">Сохранить</string>
+    <string name="section_dialog_cancel">Отмена</string>
+    <string name="section_saved">Раздел сохранён в Закладки</string>
 </resources>

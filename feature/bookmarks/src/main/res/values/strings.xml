@@ -2,4 +2,8 @@
     <string name="forum_screen_title_bookmarks">Bookmarks</string>
     <string name="forum_screen_bookmarks_empty_subtitle">There will be list of forum bookmarks</string>
     <string name="forum_screen_bookmarks_empty_title">Bookmarks</string>
+    <string name="sections_add_by_link">Add a section by link</string>
+    <string name="sections_empty_hint">Save a search as a section with the bookmark button in the search results, or add one by a tracker search link — several forum sections and a query in one place.</string>
+    <string name="sections_remove_title">Remove the section?</string>
+    <string name="sections_remove_confirm">Remove</string>
 </resources>

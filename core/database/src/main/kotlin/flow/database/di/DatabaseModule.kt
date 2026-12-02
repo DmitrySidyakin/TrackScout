@@ -11,6 +11,7 @@ import flow.database.AppDatabase
 import flow.database.AppDatabase.Companion.MIGRATION_3_4
 import flow.database.AppDatabase.Companion.MIGRATION_4_5
 import flow.database.AppDatabase.Companion.MIGRATION_5_6
+import flow.database.AppDatabase.Companion.MIGRATION_6_7
 import javax.inject.Singleton
 
 @Module
@@ -27,6 +28,7 @@ object DatabaseModule {
             .addMigrations(MIGRATION_3_4)
             .addMigrations(MIGRATION_4_5)
             .addMigrations(MIGRATION_5_6)
+            .addMigrations(MIGRATION_6_7)
             .fallbackToDestructiveMigration(true)
             .build()
 }

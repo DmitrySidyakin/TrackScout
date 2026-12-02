@@ -3,4 +3,8 @@
     <string name="forum_screen_title_bookmarks">Закладки</string>
     <string name="forum_screen_bookmarks_empty_subtitle">Здесь будут отображаться ваши закладки</string>
     <string name="forum_screen_bookmarks_empty_title">Закладки</string>
+    <string name="sections_add_by_link">Добавить раздел по ссылке</string>
+    <string name="sections_empty_hint">Сохраните поиск как раздел кнопкой закладки в результатах поиска или добавьте его по ссылке на поиск по трекеру: несколько разделов форума и запрос в одном месте.</string>
+    <string name="sections_remove_title">Удалить раздел?</string>
+    <string name="sections_remove_confirm">Удалить</string>
 </resources>

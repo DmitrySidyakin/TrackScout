@@ -27,6 +27,7 @@ import flow.database.dao.FavoriteTopicDao
 import flow.database.dao.ForumCategoryDao
 import flow.database.dao.ForumMetadataDao
 import flow.database.dao.SearchHistoryDao
+import flow.database.dao.SectionDao
 import flow.database.dao.SuggestDao
 import flow.database.dao.VisitedTopicDao
 import javax.inject.Singleton
@@ -62,6 +63,10 @@ object DaosModule {
     @Singleton
     fun providesSearchHistoryDao(appDatabase: AppDatabase): SearchHistoryDao =
         appDatabase.searchHistoryDao()
+
+    @Provides
+    @Singleton
+    fun providesSectionDao(appDatabase: AppDatabase): SectionDao = appDatabase.sectionDao()
 
     @Provides
     @Singleton

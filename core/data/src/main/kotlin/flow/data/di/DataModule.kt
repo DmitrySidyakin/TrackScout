@@ -10,6 +10,7 @@ import flow.data.api.repository.FavoritesRepository
 import flow.data.api.repository.ForumRepository
 import flow.data.api.repository.RatingRepository
 import flow.data.api.repository.SearchHistoryRepository
+import flow.data.api.repository.SectionsRepository
 import flow.data.api.repository.SettingsRepository
 import flow.data.api.repository.SuggestsRepository
 import flow.data.api.repository.VisitedRepository
@@ -26,6 +27,7 @@ import flow.data.impl.repository.FavoritesRepositoryImpl
 import flow.data.impl.repository.ForumRepositoryImpl
 import flow.data.impl.repository.RatingRepositoryImpl
 import flow.data.impl.repository.SearchHistoryRepositoryImpl
+import flow.data.impl.repository.SectionsRepositoryImpl
 import flow.data.impl.repository.SettingsRepositoryImpl
 import flow.data.impl.repository.SuggestsRepositoryImpl
 import flow.data.impl.repository.VisitedRepositoryImpl
@@ -72,6 +74,10 @@ internal interface DataModule {
     @Binds
     @Singleton
     fun searchHistoryRepository(impl: SearchHistoryRepositoryImpl): SearchHistoryRepository
+
+    @Binds
+    @Singleton
+    fun sectionsRepository(impl: SectionsRepositoryImpl): SectionsRepository
 
     @Binds
     @Singleton

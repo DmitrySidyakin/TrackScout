@@ -7,6 +7,8 @@ import flow.models.search.Filter
 import flow.models.search.Order
 import flow.models.search.Period
 import flow.models.search.Sort
+import flow.models.search.fromQueryParam
+import flow.models.search.toQueryParam
 import flow.models.topic.Author
 import flow.navigation.viewModel
 import kotlinx.serialization.Serializable
@@ -63,53 +65,4 @@ fun EntryProviderScope<NavKey>.addSearchResult(
             openTopic = openTopic,
         )
     }
-}
-
-private fun Sort.toQueryParam(): String = when (this) {
-    Sort.DATE -> "1"
-    Sort.TITLE -> "2"
-    Sort.DOWNLOADED -> "4"
-    Sort.SEEDS -> "10"
-    Sort.LEECHES -> "11"
-    Sort.SIZE -> "7"
-}
-
-private fun Sort.Companion.fromQueryParam(param: String?): Sort = when (param) {
-    "1" -> Sort.DATE
-    "2" -> Sort.TITLE
-    "4" -> Sort.DOWNLOADED
-    "10" -> Sort.SEEDS
-    "11" -> Sort.LEECHES
-    "7" -> Sort.SIZE
-    else -> Sort.DATE
-}
-
-private fun Order.toQueryParam(): String = when (this) {
-    Order.ASCENDING -> "1"
-    Order.DESCENDING -> "2"
-}
-
-private fun Order.Companion.fromQueryParam(param: String?): Order = when (param) {
-    "1" -> Order.ASCENDING
-    "2" -> Order.DESCENDING
-    else -> Order.ASCENDING
-}
-
-private fun Period.toQueryParam(): String = when (this) {
-    Period.ALL_TIME -> "-1"
-    Period.TODAY -> "1"
-    Period.LAST_THREE_DAYS -> "3"
-    Period.LAST_WEEK -> "7"
-    Period.LAST_TWO_WEEKS -> "14"
-    Period.LAST_MONTH -> "32"
-}
-
-private fun Period.Companion.fromQueryParam(param: String?): Period = when (param) {
-    "-1" -> Period.ALL_TIME
-    "1" -> Period.TODAY
-    "3" -> Period.LAST_THREE_DAYS
-    "7" -> Period.LAST_WEEK
-    "14" -> Period.LAST_TWO_WEEKS
-    "32" -> Period.LAST_MONTH
-    else -> Period.ALL_TIME
 }

@@ -1,0 +1,12 @@
+package flow.forum.bookmarks.sections
+
+import flow.models.search.Section
+
+internal sealed interface SectionsAction {
+    data class SectionClick(val section: Section) : SectionsAction
+    data class RemoveClick(val section: Section) : SectionsAction
+    data class AddByLink(val title: String, val link: String) : SectionsAction
+    data object AddClick : SectionsAction
+    data object DismissDialog : SectionsAction
+    data object ConfirmRemove : SectionsAction
+}

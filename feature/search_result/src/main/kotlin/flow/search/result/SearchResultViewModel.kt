@@ -11,6 +11,7 @@ import flow.domain.model.PagingAction
 import flow.domain.model.append
 import flow.domain.model.retry
 import flow.domain.usecase.AddSearchHistoryUseCase
+import flow.domain.usecase.AddSectionUseCase
 import flow.domain.usecase.EnrichFilterUseCase
 import flow.domain.usecase.ObserveSearchPagingDataUseCase
 import flow.domain.usecase.ToggleFavoriteUseCase
@@ -39,6 +40,7 @@ internal class SearchResultViewModel @AssistedInject constructor(
     private val addSearchHistoryUseCase: AddSearchHistoryUseCase,
     private val enrichFilterUseCase: EnrichFilterUseCase,
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
+    private val addSectionUseCase: AddSectionUseCase,
 ) : ViewModel(), ContainerHost<SearchPageState, SearchResultSideEffect> {
     private val logger = loggerFactory.get("SearchResultViewModel")
     private val mutableFilter = MutableStateFlow(initialFilter)
@@ -100,6 +102,9 @@ internal class SearchResultViewModel @AssistedInject constructor(
             is SearchResultAction.ListBottomReached -> onListBottomReached()
             is SearchResultAction.RetryClick -> onRetryClick()
             is SearchResultAction.SearchClick -> onSearchClick()
+            is SearchResultAction.SaveSectionClick -> intent { reduce { state.copy(saveSectionDialog = true) } }
+            is SearchResultAction.SaveSectionDismiss -> intent { reduce { state.copy(saveSectionDialog = false) } }
+            is SearchResultAction.SaveSection -> onSaveSection(action.title)
             is SearchResultAction.SetAuthor -> onSetAuthor(action.author)
             is SearchResultAction.SetCategories -> onSetCategories(action.categories)
             is SearchResultAction.SetOrder -> onSetOrder(action.order)
@@ -133,6 +138,13 @@ internal class SearchResultViewModel @AssistedInject constructor(
     private fun onSearchClick() = intent {
         val filter = state.filter.copy(period = Period.ALL_TIME)
         postSideEffect(SearchResultSideEffect.OpenSearchInput(filter))
+    }
+
+    private fun onSaveSection(title: String) = intent {
+        reduce { state.copy(saveSectionDialog = false) }
+        runSuspendCatching { addSectionUseCase(title, state.filter) }
+            .onSuccess { postSideEffect(SearchResultSideEffect.ShowSectionSaved) }
+            .onFailure { postSideEffect(SearchResultSideEffect.ShowFavoriteToggleError) }
     }
 
     private fun onSetAuthor(author: Author?) = intent {

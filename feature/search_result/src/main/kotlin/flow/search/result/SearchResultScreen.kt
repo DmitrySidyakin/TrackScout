@@ -36,6 +36,7 @@ import flow.models.search.Period
 import flow.navigation.ui.TabHomeButton
 import flow.search.result.filter.FilterBar
 import flow.search.result.filter.FilterChips
+import flow.ui.component.SectionDialog
 import flow.ui.component.TopicListItem
 import flow.ui.component.appendItems
 import flow.ui.component.emptyItem
@@ -55,6 +56,7 @@ internal fun SearchResultScreen(
 ) {
     val snackbarHost = LocalSnackbarHostState.current
     val favoriteToggleError = stringResource(flow.ui.R.string.error_title)
+    val sectionSaved = stringResource(flow.ui.R.string.section_saved)
     viewModel.collectSideEffect { sideEffect ->
         when (sideEffect) {
             is SearchResultSideEffect.Back -> back()
@@ -62,10 +64,19 @@ internal fun SearchResultScreen(
             is SearchResultSideEffect.OpenSearchResult -> openSearchResult(sideEffect.filter)
             is SearchResultSideEffect.OpenTopic -> openTopic(sideEffect.id)
             is SearchResultSideEffect.ShowFavoriteToggleError -> snackbarHost.showSnackbar(favoriteToggleError)
+            is SearchResultSideEffect.ShowSectionSaved -> snackbarHost.showSnackbar(sectionSaved)
         }
     }
     val state by viewModel.collectAsState()
     SearchResultScreen(state, viewModel::perform)
+    if (state.saveSectionDialog) {
+        SectionDialog(
+            initialTitle = state.defaultSectionTitle,
+            askLink = false,
+            onSave = { title, _ -> viewModel.perform(SearchResultAction.SaveSection(title)) },
+            onDismiss = { viewModel.perform(SearchResultAction.SaveSectionDismiss) },
+        )
+    }
 }
 
 @Composable
@@ -106,6 +117,12 @@ private fun SearchAppBar(
     },
     actions = {
         TabHomeButton()
+        IconButton(onClick = { onAction(SearchResultAction.SaveSectionClick) }) {
+            Icon(
+                icon = FlowIcons.BookmarkUnchecked,
+                contentDescription = stringResource(flow.ui.R.string.section_dialog_title_save),
+            )
+        }
         FilterButton(
             expanded = state.appBarExpanded,
             icon = state.filter.icon,

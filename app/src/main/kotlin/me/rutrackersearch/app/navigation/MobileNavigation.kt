@@ -12,6 +12,7 @@ import flow.designsystem.drawables.FlowIcons
 import flow.favorites.FavoritesScreen
 import flow.forum.ForumScreen
 import flow.forum.bookmarks.BookmarksScreen
+import flow.forum.bookmarks.sections.SectionsScreen
 import flow.forum.category.CategoryRoute
 import flow.forum.category.addCategory
 import flow.login.LoginRoute
@@ -36,6 +37,7 @@ import kotlinx.serialization.Serializable
 import me.rutrackersearch.app.R
 
 @Serializable data object ForumTabRoute : NavKey
+@Serializable data object BookmarksTabRoute : NavKey
 @Serializable data object TopicsTabRoute : NavKey
 @Serializable data object MenuTabRoute : NavKey
 
@@ -52,6 +54,11 @@ fun MobileNavigation() {
                 route = ForumTabRoute,
                 labelResId = R.string.label_forum,
                 icon = FlowIcons.Forum,
+            ),
+            NavigationBarItem(
+                route = BookmarksTabRoute,
+                labelResId = R.string.label_bookmarks,
+                icon = FlowIcons.Bookmarks,
             ),
             NavigationBarItem(
                 route = TopicsTabRoute,
@@ -124,6 +131,7 @@ private fun EntryProviderScope<NavKey>.addEntries(navigator: Navigator) {
         openSearchResult = { navigator.navigate(SearchResultRoute(it)) },
     )
     addForumTab(navigator)
+    addBookmarksTab(navigator)
     addTopicsTab(navigator)
     addMenuTab(navigator)
 }
@@ -141,9 +149,27 @@ private fun EntryProviderScope<NavKey>.addForumTab(navigator: Navigator) {
                         }
                     },
                 ),
+            ),
+        )
+    }
+}
+
+private fun EntryProviderScope<NavKey>.addBookmarksTab(navigator: Navigator) {
+    entry<BookmarksTabRoute> {
+        PagesScreen(
+            pages = listOf(
                 Page(
-                    labelResId = R.string.tab_title_bookmarks,
+                    labelResId = R.string.tab_title_sections,
                     icon = FlowIcons.Bookmarks,
+                    content = {
+                        SectionsScreen { filter ->
+                            navigator.navigate(SearchResultRoute(filter))
+                        }
+                    },
+                ),
+                Page(
+                    labelResId = R.string.tab_title_forum_bookmarks,
+                    icon = FlowIcons.Forum,
                     content = {
                         BookmarksScreen { id ->
                             navigator.navigate(CategoryRoute(id))
