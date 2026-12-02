@@ -6,4 +6,6 @@
     <string name="sections_empty_hint">Save a search as a section with the bookmark button in the search results, or add one by a tracker search link — several forum sections and a query in one place.</string>
     <string name="sections_remove_title">Remove the section?</string>
     <string name="sections_remove_confirm">Remove</string>
+    <string name="sections_edit_title">Edit the section</string>
+    <string name="sections_edit_forums">Forum sections: %1$s</string>
 </resources>

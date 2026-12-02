@@ -11,8 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "app.trackscout"
-        versionCode = 55
-        versionName = "4.7.9"
+        versionCode = 56
+        versionName = "4.7.10"
     }
 
     buildFeatures {

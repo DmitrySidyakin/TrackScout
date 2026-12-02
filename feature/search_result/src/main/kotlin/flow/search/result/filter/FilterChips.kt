@@ -24,6 +24,7 @@ import flow.models.search.Filter
 import flow.models.search.Order
 import flow.models.search.Period
 import flow.models.search.QueryParts
+import flow.ui.component.summary
 import flow.models.search.Sort
 import flow.models.topic.Author
 import flow.search.result.R
@@ -95,7 +96,7 @@ internal fun FilterChips(
     item {
         val parts = QueryParts.parse(filter.query)
         Chip(
-            label = parts.summary() ?: stringResource(R.string.search_screen_refine_chip),
+            label = parts.summary(withWords = false) ?: stringResource(R.string.search_screen_refine_chip),
             highlighted = parts.hasRefinements,
             onClick = onRefineClick,
         )
@@ -168,14 +169,3 @@ private fun Chip(
     }
 }
 
-/** "1960–1969 · Франция, Италия · драма", or null when the query has none of these. */
-private fun QueryParts.summary(): String? = listOfNotNull(
-    when {
-        yearFrom == null && yearTo == null -> null
-        yearFrom == yearTo || yearTo == null -> "$yearFrom"
-        yearFrom == null -> "$yearTo"
-        else -> "$yearFrom–$yearTo"
-    },
-    countries.takeIf(List<String>::isNotEmpty)?.joinToString(", "),
-    genres.takeIf(List<String>::isNotEmpty)?.joinToString(", "),
-).takeIf(List<String>::isNotEmpty)?.joinToString(" · ")

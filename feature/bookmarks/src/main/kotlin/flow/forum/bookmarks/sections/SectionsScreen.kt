@@ -29,10 +29,12 @@ import flow.designsystem.theme.AppTheme
 import flow.forum.bookmarks.R
 import flow.models.forum.Category
 import flow.models.search.Filter
+import flow.models.search.QueryParts
 import flow.models.search.Section
 import flow.navigation.viewModel
 import flow.ui.component.SectionDialog
 import flow.ui.component.loadingItem
+import flow.ui.component.summary
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -63,6 +65,13 @@ private fun SectionsScreen(
             askLink = true,
             isLinkValid = viewModel::isLinkValid,
             onSave = { title, link -> viewModel.perform(SectionsAction.AddByLink(title, link)) },
+            onDismiss = { viewModel.perform(SectionsAction.DismissDialog) },
+        )
+    }
+    state.editing?.let { section ->
+        EditSectionDialog(
+            section = section,
+            onSave = { title, parts -> viewModel.perform(SectionsAction.SaveEdit(title, parts)) },
             onDismiss = { viewModel.perform(SectionsAction.DismissDialog) },
         )
     }
@@ -104,6 +113,7 @@ private fun SectionsList(
         SectionItem(
             section = section,
             onClick = { onAction(SectionsAction.SectionClick(section)) },
+            onEditClick = { onAction(SectionsAction.EditClick(section)) },
             onRemoveClick = { onAction(SectionsAction.RemoveClick(section)) },
         )
     }
@@ -128,12 +138,13 @@ private fun SectionsList(
     }
 }
 
-// The remove button sits beside the card, not inside it: a TV remote moves
+// The edit and remove buttons sit beside the card, not inside it: a TV remote moves
 // focus between neighbours and never into a child of a clickable card.
 @Composable
 private fun SectionItem(
     section: Section,
     onClick: () -> Unit,
+    onEditClick: () -> Unit,
     onRemoveClick: () -> Unit,
 ) = Row(
     modifier = Modifier.padding(
@@ -183,6 +194,12 @@ private fun SectionItem(
             }
         }
     }
+    IconButton(onClick = onEditClick) {
+        Icon(
+            icon = FlowIcons.Edit,
+            contentDescription = stringResource(R.string.sections_edit_title),
+        )
+    }
     IconButton(onClick = onRemoveClick) {
         Icon(
             icon = FlowIcons.Delete,
@@ -223,9 +240,9 @@ private fun ActionItem(
     }
 }
 
-/** "«франция» · Фильмы 1960-х, Арт-хаус" — what the section searches for. */
+/** "1960–1969 · драма · Фильмы 1960-х, Арт-хаус" — what the section searches for. */
 private fun Filter.description(): String? = listOfNotNull(
-    query?.takeIf(String::isNotBlank)?.let { "«$it»" },
+    QueryParts.parse(query).summary(),
     categories?.map(Category::name)?.filter(String::isNotBlank)?.takeIf(List<String>::isNotEmpty)
         ?.joinToString(", "),
 ).takeIf(List<String>::isNotEmpty)?.joinToString(" · ")
