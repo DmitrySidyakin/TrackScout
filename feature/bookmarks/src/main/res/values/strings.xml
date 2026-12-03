@@ -8,4 +8,8 @@
     <string name="sections_remove_title">Remove the section?</string>
     <string name="sections_remove_confirm">Remove</string>
     <string name="sections_edit_title">Edit the section</string>
+    <plurals name="sections_forums">
+        <item quantity="one">%1$d forum section: %2$s</item>
+        <item quantity="other">%1$d forum sections: %2$s</item>
+    </plurals>
 </resources>

@@ -208,26 +208,25 @@ private fun ExitDialog(
             ),
         )
     },
+    // Three answers do not fit in a row on a phone, so they are stacked, the main one first.
     confirmButton = {
-        Row {
-            TextButton(
-                text = stringResource(R.string.new_section_exit_discard),
-                color = AppTheme.colors.error,
-                onClick = { onAction(SectionEditorAction.ExitConfirm) },
-            )
+        Column(horizontalAlignment = Alignment.End) {
             if (canSave) {
                 TextButton(
                     text = stringResource(flow.ui.R.string.section_dialog_save),
                     onClick = { onAction(SectionEditorAction.SaveClick) },
                 )
             }
+            TextButton(
+                text = stringResource(R.string.new_section_exit_discard),
+                color = AppTheme.colors.error,
+                onClick = { onAction(SectionEditorAction.ExitConfirm) },
+            )
+            TextButton(
+                text = stringResource(R.string.new_section_exit_stay),
+                onClick = { onAction(SectionEditorAction.ExitDismiss) },
+            )
         }
-    },
-    dismissButton = {
-        TextButton(
-            text = stringResource(R.string.new_section_exit_stay),
-            onClick = { onAction(SectionEditorAction.ExitDismiss) },
-        )
     },
 )
 

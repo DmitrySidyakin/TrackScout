@@ -9,4 +9,10 @@
     <string name="sections_remove_title">Удалить раздел?</string>
     <string name="sections_remove_confirm">Удалить</string>
     <string name="sections_edit_title">Изменить раздел</string>
+    <plurals name="sections_forums">
+        <item quantity="one">%1$d раздел форума: %2$s</item>
+        <item quantity="few">%1$d раздела форума: %2$s</item>
+        <item quantity="many">%1$d разделов форума: %2$s</item>
+        <item quantity="other">%1$d раздела форума: %2$s</item>
+    </plurals>
 </resources>

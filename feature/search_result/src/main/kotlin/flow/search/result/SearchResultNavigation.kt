@@ -56,6 +56,7 @@ fun EntryProviderScope<NavKey>.addSearchResult(
     openSearchInput: (filter: Filter) -> Unit,
     openSearchResult: (filter: Filter) -> Unit,
     openTopic: (id: String) -> Unit,
+    openSections: () -> Unit,
 ) {
     entry<SearchResultRoute> { key ->
         SearchResultScreen(
@@ -66,6 +67,7 @@ fun EntryProviderScope<NavKey>.addSearchResult(
             openSearchInput = openSearchInput,
             openSearchResult = openSearchResult,
             openTopic = openTopic,
+            openSections = openSections,
         )
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import flow.designsystem.component.Body
@@ -27,12 +28,12 @@ import flow.designsystem.drawables.FlowIcons
 import flow.designsystem.drawables.Icon
 import flow.designsystem.theme.AppTheme
 import flow.forum.bookmarks.R
+import flow.models.forum.Category
 import flow.models.search.Filter
 import flow.models.search.QueryParts
 import flow.models.search.Section
 import flow.navigation.viewModel
 import flow.ui.component.SectionDialog
-import flow.ui.component.forumsSummary
 import flow.ui.component.loadingItem
 import flow.ui.component.summary
 import org.orbitmvi.orbit.compose.collectAsState
@@ -193,7 +194,7 @@ private fun SectionItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                section.filter.description()?.let { description ->
+                section.description()?.let { description ->
                     Text(
                         text = description,
                         color = AppTheme.colors.outline,
@@ -251,8 +252,19 @@ private fun ActionItem(
     }
 }
 
-/** "1960–1969 · драма · Фильмы 1960-х, Арт-хаус +3" — what the section searches for. */
-private fun Filter.description(): String? = listOfNotNull(
-    QueryParts.parse(query).summary(),
-    forumsSummary(),
-).takeIf(List<String>::isNotEmpty)?.joinToString(" · ")
+/**
+ * "1960–1969 · драма · 6 разделов форума: Арт-хаус, Короткий метр…" — what the
+ * section searches for. The count goes first so a long forum name cannot cut it
+ * off, and a summary the title already repeats is left out.
+ */
+@Composable
+private fun Section.description(): String? {
+    val summary = QueryParts.parse(filter.query).summary()?.takeIf { it != title.trim() }
+    val names = filter.categories?.map(Category::name)?.filter(String::isNotBlank).orEmpty()
+    val forums = when (names.size) {
+        0 -> null
+        1 -> names.single()
+        else -> pluralStringResource(R.plurals.sections_forums, names.size, names.size, names.joinToString(", "))
+    }
+    return listOfNotNull(summary, forums).takeIf(List<String>::isNotEmpty)?.joinToString(" · ")
+}

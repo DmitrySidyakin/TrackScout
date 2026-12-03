@@ -60,11 +60,13 @@ internal fun SearchResultScreen(
     openSearchInput: (filter: Filter) -> Unit,
     openSearchResult: (filter: Filter) -> Unit,
     openTopic: (id: String) -> Unit,
+    openSections: () -> Unit,
 ) {
     val snackbarHost = LocalSnackbarHostState.current
     val favoriteToggleError = stringResource(flow.ui.R.string.error_title)
     val sectionSaved = stringResource(flow.ui.R.string.section_saved)
     val context = LocalContext.current
+    val open = stringResource(DsR.string.designsystem_action_open)
     viewModel.collectSideEffect { sideEffect ->
         when (sideEffect) {
             is SearchResultSideEffect.Back -> back()
@@ -72,13 +74,21 @@ internal fun SearchResultScreen(
             is SearchResultSideEffect.OpenSearchResult -> openSearchResult(sideEffect.filter)
             is SearchResultSideEffect.OpenTopic -> openTopic(sideEffect.id)
             is SearchResultSideEffect.ShowFavoriteToggleError -> snackbarHost.showSnackbar(favoriteToggleError)
-            is SearchResultSideEffect.ShowSectionSaved -> snackbarHost.showSnackbar(sectionSaved)
+            // The section lands in another tab, so the message offers the way there.
+            is SearchResultSideEffect.ShowSectionSaved -> if (snackbarHost.showSnackbar(sectionSaved, open)) {
+                openSections()
+            }
             is SearchResultSideEffect.ShowSectionUpdated -> snackbarHost.showSnackbar(
                 context.getString(R.string.search_screen_section_updated, sideEffect.title),
             )
-            is SearchResultSideEffect.ShowAlreadySaved -> snackbarHost.showSnackbar(
-                context.getString(R.string.search_screen_section_already_saved, sideEffect.title),
-            )
+            is SearchResultSideEffect.ShowAlreadySaved -> if (
+                snackbarHost.showSnackbar(
+                    context.getString(R.string.search_screen_section_already_saved, sideEffect.title),
+                    open,
+                )
+            ) {
+                openSections()
+            }
         }
     }
     val state by viewModel.collectAsState()

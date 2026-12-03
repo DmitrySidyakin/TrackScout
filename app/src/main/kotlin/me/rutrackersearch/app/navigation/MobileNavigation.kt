@@ -110,6 +110,7 @@ private fun EntryProviderScope<NavKey>.addEntries(navigator: Navigator) {
         openSearchInput = { navigator.navigate(SearchInputRoute(it)) },
         openSearchResult = { navigator.navigate(SearchResultRoute(it)) },
         openTopic = { navigator.navigate(TopicRoute(it)) },
+        openSections = { navigator.navigate(BookmarksTabRoute) },
     )
     addCategory(
         back = { navigator.popBackStack() },
