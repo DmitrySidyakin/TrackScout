@@ -95,6 +95,7 @@ private fun ForumTreeItem(
                     modifier = modifier,
                     text = item.name,
                     expanded = item.expanded,
+                    highlighted = item.hasSelected,
                     onExpand = onExpandClick,
                 )
             }

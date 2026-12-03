@@ -25,6 +25,7 @@ internal class GetFlattenForumTreeUseCase @Inject constructor(
                         name = root.name,
                         expandable = root.children.isNotEmpty(),
                         expanded = expanded.contains(root.id),
+                        hasSelected = root.hasSelected(selected),
                     )
                     add(rootItem)
                     if (expanded.contains(root.id)) {
@@ -66,3 +67,6 @@ internal class GetFlattenForumTreeUseCase @Inject constructor(
         }
     }
 }
+
+private fun ForumCategory.hasSelected(selected: Set<String>): Boolean =
+    selected.contains(id) || children.any { it.hasSelected(selected) }

@@ -9,6 +9,8 @@ internal sealed interface ForumTreeItem {
         override val name: String,
         val expandable: Boolean,
         val expanded: Boolean,
+        /** Some of its forum sections are picked, so it is marked even when collapsed. */
+        val hasSelected: Boolean = false,
     ) : ForumTreeItem
 
     data class Group(
