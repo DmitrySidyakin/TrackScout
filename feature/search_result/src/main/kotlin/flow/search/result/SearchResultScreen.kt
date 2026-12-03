@@ -48,6 +48,7 @@ import flow.ui.component.appendItems
 import flow.ui.component.emptyItem
 import flow.ui.component.errorItem
 import flow.ui.component.loadingItem
+import flow.ui.component.readableQuery
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 import flow.designsystem.R as DsR
@@ -215,8 +216,7 @@ private fun SearchTextItem(
             modifier = Modifier
                 .padding(horizontal = AppTheme.spaces.large)
                 .alpha(if (filter.query.isNullOrBlank()) 0.7f else 1f),
-            text = filter.query?.takeIf(String::isNotBlank)
-                ?: stringResource(DsR.string.designsystem_hint_search),
+            text = filter.readableQuery() ?: stringResource(DsR.string.designsystem_hint_search),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

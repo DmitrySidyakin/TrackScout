@@ -23,4 +23,5 @@
     <string name="search_screen_title">Search</string>
     <string name="search_screen_unauthorized_subtitle">Authorization required to search</string>
     <string name="search_screen_unauthorized_title">Unauthorized</string>
+    <string name="search_screen_history_item_parts">Search: %1$s</string>
 </resources>

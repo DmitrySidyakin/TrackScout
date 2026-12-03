@@ -36,3 +36,13 @@ fun Filter.forumsSummary(shown: Int = 2): String? {
     val more = names.size - shown
     return names.take(shown).joinToString(", ") + if (more > 0) " +$more" else ""
 }
+
+/**
+ * The query as a person reads it: "«Делон» · 1960–1969 · драма" rather than
+ * the tracker's `Делон драма 196*`; a plain query as typed; null when blank.
+ */
+fun Filter.readableQuery(): String? {
+    val query = query?.takeIf(String::isNotBlank) ?: return null
+    val parts = QueryParts.parse(query)
+    return if (parts.hasRefinements) parts.summary() ?: query else query
+}

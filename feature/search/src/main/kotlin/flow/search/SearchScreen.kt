@@ -63,6 +63,7 @@ import flow.models.search.Search
 import flow.models.search.Sort
 import flow.models.topic.Author
 import flow.ui.component.loadingItem
+import flow.ui.component.readableQuery
 import flow.ui.component.resId
 import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
@@ -432,8 +433,17 @@ private fun Search(
 
 @Composable
 private fun Filter.queryOrPeriod(): String {
-    return query?.takeIf(String::isNotBlank)
-        ?.let { query -> stringResource(R.string.search_screen_history_item_query, query) }
+    // Years, countries and genres read as "2004–2007 · фантастика", not as the tracker's
+    // `фантастика 200*`; such a summary quotes its words itself, so it is not quoted again.
+    val readable = readableQuery()
+    return readable
+        ?.let { text ->
+            if (text == query?.trim()) {
+                stringResource(R.string.search_screen_history_item_query, text)
+            } else {
+                stringResource(R.string.search_screen_history_item_parts, text)
+            }
+        }
         ?: stringResource(R.string.search_screen_history_item_period, stringResource(period.resId))
 }
 
