@@ -41,23 +41,27 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 /** The user's own sections: named tracker searches, e.g. several forum sections and a query. */
 @Composable
 fun SectionsScreen(
-    openSearch: (Filter) -> Unit,
+    openSearch: (filter: Filter, sectionId: Long) -> Unit,
     openNewSection: () -> Unit,
+    openEditor: (sectionId: Long) -> Unit,
 ) = SectionsScreen(
     viewModel = viewModel(),
     openSearch = openSearch,
     openNewSection = openNewSection,
+    openEditor = openEditor,
 )
 
 @Composable
 private fun SectionsScreen(
     viewModel: SectionsViewModel,
-    openSearch: (Filter) -> Unit,
+    openSearch: (filter: Filter, sectionId: Long) -> Unit,
     openNewSection: () -> Unit,
+    openEditor: (sectionId: Long) -> Unit,
 ) {
     viewModel.collectSideEffect { sideEffect ->
         when (sideEffect) {
-            is SectionsSideEffect.OpenSearch -> openSearch(sideEffect.filter)
+            is SectionsSideEffect.OpenSearch -> openSearch(sideEffect.filter, sideEffect.sectionId)
+            is SectionsSideEffect.OpenEditor -> openEditor(sideEffect.sectionId)
             is SectionsSideEffect.OpenNewSection -> openNewSection()
         }
     }
@@ -69,13 +73,6 @@ private fun SectionsScreen(
             askLink = true,
             isLinkValid = viewModel::isLinkValid,
             onSave = { title, link -> viewModel.perform(SectionsAction.AddByLink(title, link)) },
-            onDismiss = { viewModel.perform(SectionsAction.DismissDialog) },
-        )
-    }
-    state.editing?.let { section ->
-        EditSectionDialog(
-            section = section,
-            onSave = { title, parts -> viewModel.perform(SectionsAction.SaveEdit(title, parts)) },
             onDismiss = { viewModel.perform(SectionsAction.DismissDialog) },
         )
     }

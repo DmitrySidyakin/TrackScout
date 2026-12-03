@@ -6,5 +6,4 @@ internal data class SectionsState(
     val sections: List<Section>? = null,
     val addDialog: Boolean = false,
     val removeConfirmation: Section? = null,
-    val editing: Section? = null,
 )

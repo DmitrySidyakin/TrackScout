@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,15 +35,14 @@ import flow.designsystem.component.Scaffold
 import flow.designsystem.component.Surface
 import flow.designsystem.component.Text
 import flow.designsystem.component.TextButton
-import flow.designsystem.component.rememberFocusRequester
 import flow.designsystem.drawables.FlowIcons
 import flow.designsystem.theme.AppTheme
-import flow.designsystem.utils.RunOnFirstComposition
 import flow.models.forum.Category
 import flow.models.search.Filter
 import flow.search.result.R
 import flow.search.result.categories.ForumPickerDialog
 import flow.ui.component.QueryPartsEditor
+import flow.ui.component.loadingItem
 import flow.ui.component.sectionTitle
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
@@ -58,8 +56,8 @@ import org.orbitmvi.orbit.compose.collectSideEffect
  * from the genre chips with one press down.
  */
 @Composable
-internal fun NewSectionScreen(
-    viewModel: NewSectionViewModel,
+internal fun SectionEditorScreen(
+    viewModel: SectionEditorViewModel,
     back: () -> Unit,
     openSearchResult: (Filter) -> Unit,
 ) {
@@ -67,16 +65,16 @@ internal fun NewSectionScreen(
     val saveError = stringResource(flow.ui.R.string.error_something_goes_wrong)
     viewModel.collectSideEffect { sideEffect ->
         when (sideEffect) {
-            is NewSectionSideEffect.Back -> back()
-            is NewSectionSideEffect.OpenSearchResult -> openSearchResult(sideEffect.filter)
-            is NewSectionSideEffect.ShowSaveError -> snackbarHost.showSnackbar(saveError)
+            is SectionEditorSideEffect.Back -> back()
+            is SectionEditorSideEffect.OpenSearchResult -> openSearchResult(sideEffect.filter)
+            is SectionEditorSideEffect.ShowSaveError -> snackbarHost.showSnackbar(saveError)
         }
     }
     val state by viewModel.collectAsState()
     // The system back, a gesture included, asks first like the app bar arrow
     // does once something has been put in.
-    BackHandler(enabled = viewModel.isDirty(state)) { viewModel.perform(NewSectionAction.BackClick) }
-    NewSectionScreen(state, viewModel, viewModel::perform)
+    BackHandler(enabled = viewModel.isDirty(state)) { viewModel.perform(SectionEditorAction.BackClick) }
+    SectionEditorScreen(state, viewModel, viewModel::perform)
     if (state.exitDialog) {
         ExitDialog(
             canSave = state.canSearch(viewModel.editor),
@@ -86,22 +84,26 @@ internal fun NewSectionScreen(
     if (state.forumPicker) {
         ForumPickerDialog(
             selected = state.categories,
-            onSubmit = { viewModel.perform(NewSectionAction.ForumsPicked(it)) },
-            onDismiss = { viewModel.perform(NewSectionAction.ForumsDismiss) },
+            onSubmit = { viewModel.perform(SectionEditorAction.ForumsPicked(it)) },
+            onDismiss = { viewModel.perform(SectionEditorAction.ForumsDismiss) },
         )
     }
 }
 
 @Composable
-private fun NewSectionScreen(
-    state: NewSectionState,
-    viewModel: NewSectionViewModel,
-    onAction: (NewSectionAction) -> Unit,
+private fun SectionEditorScreen(
+    state: SectionEditorState,
+    viewModel: SectionEditorViewModel,
+    onAction: (SectionEditorAction) -> Unit,
 ) = Scaffold(
     topBar = { appBarState ->
         AppBar(
-            navigationIcon = { BackButton { onAction(NewSectionAction.BackClick) } },
-            title = { Text(stringResource(R.string.new_section_title)) },
+            navigationIcon = { BackButton { onAction(SectionEditorAction.BackClick) } },
+            title = {
+                Text(
+                    stringResource(if (state.isEditing) R.string.edit_section_title else R.string.new_section_title),
+                )
+            },
             appBarState = appBarState,
         )
     },
@@ -115,14 +117,16 @@ private fun NewSectionScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.large),
         ) {
+            if (state.loading) {
+                loadingItem()
+                return@LazyList
+            }
+            // No field takes the focus on opening: the name may stay blank, and a
+            // keyboard over half the form would hide the forum sections.
             item(key = "title") {
-                val focusRequester = rememberFocusRequester()
-                RunOnFirstComposition { focusRequester.requestFocus() }
                 val suggestion = viewModel.filter(state.categories).sectionTitle()
                 OutlinedTextField(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester),
+                    modifier = Modifier.fillMaxWidth(),
                     value = viewModel.title,
                     onValueChange = { viewModel.title = it },
                     label = { Text(stringResource(flow.ui.R.string.section_dialog_name)) },
@@ -153,8 +157,8 @@ private fun NewSectionScreen(
             item(key = "forums") {
                 ForumsBlock(
                     categories = state.categories,
-                    onPickClick = { onAction(NewSectionAction.ForumsClick) },
-                    onRemoveClick = { onAction(NewSectionAction.RemoveForum(it)) },
+                    onPickClick = { onAction(SectionEditorAction.ForumsClick) },
+                    onRemoveClick = { onAction(SectionEditorAction.RemoveForum(it)) },
                 )
             }
             item(key = "query") {
@@ -172,13 +176,13 @@ private fun NewSectionScreen(
                         modifier = Modifier.fillMaxWidth(),
                         text = stringResource(R.string.new_section_save),
                         enabled = canSearch,
-                        onClick = { onAction(NewSectionAction.SaveClick) },
+                        onClick = { onAction(SectionEditorAction.SaveClick) },
                     )
                     TextButton(
                         modifier = Modifier.fillMaxWidth(),
                         text = stringResource(R.string.new_section_show_results),
                         enabled = canSearch,
-                        onClick = { onAction(NewSectionAction.ShowResultsClick) },
+                        onClick = { onAction(SectionEditorAction.ShowResultsClick) },
                     )
                 }
             }
@@ -193,9 +197,9 @@ private fun NewSectionScreen(
 @Composable
 private fun ExitDialog(
     canSave: Boolean,
-    onAction: (NewSectionAction) -> Unit,
+    onAction: (SectionEditorAction) -> Unit,
 ) = Dialog(
-    onDismissRequest = { onAction(NewSectionAction.ExitDismiss) },
+    onDismissRequest = { onAction(SectionEditorAction.ExitDismiss) },
     title = { Text(stringResource(R.string.new_section_exit_title)) },
     text = {
         Text(
@@ -209,12 +213,12 @@ private fun ExitDialog(
             TextButton(
                 text = stringResource(R.string.new_section_exit_discard),
                 color = AppTheme.colors.error,
-                onClick = { onAction(NewSectionAction.ExitConfirm) },
+                onClick = { onAction(SectionEditorAction.ExitConfirm) },
             )
             if (canSave) {
                 TextButton(
                     text = stringResource(flow.ui.R.string.section_dialog_save),
-                    onClick = { onAction(NewSectionAction.SaveClick) },
+                    onClick = { onAction(SectionEditorAction.SaveClick) },
                 )
             }
         }
@@ -222,7 +226,7 @@ private fun ExitDialog(
     dismissButton = {
         TextButton(
             text = stringResource(R.string.new_section_exit_stay),
-            onClick = { onAction(NewSectionAction.ExitDismiss) },
+            onClick = { onAction(SectionEditorAction.ExitDismiss) },
         )
     },
 )

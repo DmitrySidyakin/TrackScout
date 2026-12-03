@@ -19,6 +19,7 @@
     <string name="search_screen_refine_title">Year, country, genre</string>
     <string name="search_screen_refine_apply">Apply</string>
     <string name="search_screen_refine_clear">Clear</string>
+    <string name="edit_section_title">Edit the section</string>
     <string name="new_section_title">New section</string>
     <string name="new_section_name_example">E.g. French films of the 60s</string>
     <string name="new_section_name_hint">Leave it empty to name the section after what it looks for</string>
@@ -31,7 +32,7 @@
     <string name="new_section_save">Save the section</string>
     <string name="new_section_show_results">Show the results</string>
     <string name="new_section_name_auto">Will be named: %1$s</string>
-    <string name="new_section_exit_title">Leave the new section?</string>
+    <string name="new_section_exit_title">Leave without saving?</string>
     <string name="new_section_exit_text">What you have put in is not saved yet.</string>
     <string name="new_section_exit_text_incomplete">What you have put in will be lost: choose forum sections or say what to look for to save it.</string>
     <string name="new_section_exit_discard">Discard</string>

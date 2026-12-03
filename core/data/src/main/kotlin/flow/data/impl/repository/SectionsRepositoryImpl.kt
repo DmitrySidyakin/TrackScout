@@ -31,8 +31,17 @@ class SectionsRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun update(id: Long, title: String, query: String?) {
-        sectionDao.update(id, title, query)
+    override suspend fun update(id: Long, title: String, filter: Filter) {
+        sectionDao.update(
+            id = id,
+            title = title,
+            query = filter.query,
+            sort = filter.sort,
+            order = filter.order,
+            period = filter.period,
+            author = filter.author,
+            categories = filter.categories,
+        )
     }
 
     override suspend fun remove(id: Long) {

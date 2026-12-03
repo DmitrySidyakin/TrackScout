@@ -20,6 +20,7 @@
     <string name="search_screen_refine_title">Год, страна, жанр</string>
     <string name="search_screen_refine_apply">Применить</string>
     <string name="search_screen_refine_clear">Сбросить</string>
+    <string name="edit_section_title">Изменить раздел</string>
     <string name="new_section_title">Новый раздел</string>
     <string name="new_section_name_example">Например, Французское кино 60-х</string>
     <string name="new_section_name_hint">Если оставить пустым, название составится из того, что ищется</string>
@@ -32,7 +33,7 @@
     <string name="new_section_save">Сохранить раздел</string>
     <string name="new_section_show_results">Показать результаты</string>
     <string name="new_section_name_auto">Название будет: %1$s</string>
-    <string name="new_section_exit_title">Выйти из нового раздела?</string>
+    <string name="new_section_exit_title">Выйти без сохранения?</string>
     <string name="new_section_exit_text">Введённое ещё не сохранено.</string>
     <string name="new_section_exit_text_incomplete">Введённое пропадёт: чтобы сохранить раздел, выберите разделы форума или задайте, что искать.</string>
     <string name="new_section_exit_discard">Не сохранять</string>

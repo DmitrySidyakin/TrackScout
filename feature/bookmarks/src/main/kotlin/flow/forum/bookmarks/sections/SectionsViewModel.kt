@@ -6,7 +6,6 @@ import flow.domain.usecase.AddSectionUseCase
 import flow.domain.usecase.ObserveSectionsUseCase
 import flow.domain.usecase.ParseSearchLinkUseCase
 import flow.domain.usecase.RemoveSectionUseCase
-import flow.domain.usecase.UpdateSectionUseCase
 import flow.logger.api.LoggerFactory
 import kotlinx.coroutines.flow.collectLatest
 import org.orbitmvi.orbit.Container
@@ -20,7 +19,6 @@ internal class SectionsViewModel @Inject constructor(
     private val addSectionUseCase: AddSectionUseCase,
     private val removeSectionUseCase: RemoveSectionUseCase,
     private val parseSearchLinkUseCase: ParseSearchLinkUseCase,
-    private val updateSectionUseCase: UpdateSectionUseCase,
     loggerFactory: LoggerFactory,
 ) : ViewModel(), ContainerHost<SectionsState, SectionsSideEffect> {
     private val logger = loggerFactory.get("SectionsViewModel")
@@ -42,7 +40,7 @@ internal class SectionsViewModel @Inject constructor(
         logger.d { "Perform $action" }
         when (action) {
             is SectionsAction.SectionClick -> intent {
-                postSideEffect(SectionsSideEffect.OpenSearch(action.section.filter))
+                postSideEffect(SectionsSideEffect.OpenSearch(action.section.filter, action.section.id))
             }
             is SectionsAction.NewClick -> intent { postSideEffect(SectionsSideEffect.OpenNewSection) }
             is SectionsAction.AddClick -> intent { reduce { state.copy(addDialog = true) } }
@@ -59,14 +57,9 @@ internal class SectionsViewModel @Inject constructor(
                 reduce { state.copy(removeConfirmation = null) }
                 removeSectionUseCase(section.id)
             }
-            is SectionsAction.EditClick -> intent { reduce { state.copy(editing = action.section) } }
-            is SectionsAction.SaveEdit -> intent {
-                val section = state.editing ?: return@intent
-                reduce { state.copy(editing = null) }
-                updateSectionUseCase(section.id, action.title, action.parts.toQuery())
-            }
+            is SectionsAction.EditClick -> intent { postSideEffect(SectionsSideEffect.OpenEditor(action.section.id)) }
             is SectionsAction.DismissDialog -> intent {
-                reduce { state.copy(addDialog = false, removeConfirmation = null, editing = null) }
+                reduce { state.copy(addDialog = false, removeConfirmation = null) }
             }
         }
     }

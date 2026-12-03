@@ -8,5 +8,4 @@
     <string name="sections_remove_title">Remove the section?</string>
     <string name="sections_remove_confirm">Remove</string>
     <string name="sections_edit_title">Edit the section</string>
-    <string name="sections_edit_forums">Forum sections: %1$s</string>
 </resources>

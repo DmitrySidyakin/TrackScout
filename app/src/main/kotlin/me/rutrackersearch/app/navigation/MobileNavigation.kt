@@ -29,8 +29,9 @@ import flow.search.input.SearchInputRoute
 import flow.search.input.addSearchInput
 import flow.search.result.SearchResultRoute
 import flow.search.result.addSearchResult
+import flow.search.result.section.EditSectionRoute
 import flow.search.result.section.NewSectionRoute
-import flow.search.result.section.addNewSection
+import flow.search.result.section.addSectionEditor
 import flow.topic.PostRoute
 import flow.topic.TopicRoute
 import flow.topic.addTopic
@@ -127,7 +128,7 @@ private fun EntryProviderScope<NavKey>.addEntries(navigator: Navigator) {
             navigator.navigate(route)
         },
     )
-    addNewSection(
+    addSectionEditor(
         back = { navigator.popBackStack() },
         openSearchResult = { navigator.navigate(SearchResultRoute(it)) },
     )
@@ -169,8 +170,9 @@ private fun EntryProviderScope<NavKey>.addBookmarksTab(navigator: Navigator) {
                     icon = FlowIcons.Bookmarks,
                     content = {
                         SectionsScreen(
-                            openSearch = { filter -> navigator.navigate(SearchResultRoute(filter)) },
+                            openSearch = { filter, _ -> navigator.navigate(SearchResultRoute(filter)) },
                             openNewSection = { navigator.navigate(NewSectionRoute) },
+                            openEditor = { id -> navigator.navigate(EditSectionRoute(id)) },
                         )
                     },
                 ),

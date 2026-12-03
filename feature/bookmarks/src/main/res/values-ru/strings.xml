@@ -9,5 +9,4 @@
     <string name="sections_remove_title">Удалить раздел?</string>
     <string name="sections_remove_confirm">Удалить</string>
     <string name="sections_edit_title">Изменить раздел</string>
-    <string name="sections_edit_forums">Разделы форума: %1$s</string>
 </resources>
