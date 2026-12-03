@@ -9,4 +9,6 @@ internal sealed interface SearchResultSideEffect {
     data object Back : SearchResultSideEffect
     data object ShowFavoriteToggleError : SearchResultSideEffect
     data object ShowSectionSaved : SearchResultSideEffect
+    data class ShowSectionUpdated(val title: String) : SearchResultSideEffect
+    data class ShowAlreadySaved(val title: String) : SearchResultSideEffect
 }

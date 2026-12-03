@@ -22,8 +22,10 @@ data class SearchResultRoute(
     val sort: String? = null,
     val order: String? = null,
     val period: String? = null,
+    /** The user's section the search is opened from, so changes can be saved back to it. */
+    val sectionId: Long? = null,
 ) : NavKey {
-    constructor(filter: Filter) : this(
+    constructor(filter: Filter, sectionId: Long? = null) : this(
         query = filter.query?.takeIf(String::isNotBlank),
         categoryIds = filter.categories?.takeIf(List<Category>::isNotEmpty)
             ?.joinToString(separator = ",", transform = Category::id),
@@ -32,6 +34,7 @@ data class SearchResultRoute(
         sort = filter.sort.toQueryParam(),
         order = filter.order.toQueryParam(),
         period = filter.period.toQueryParam(),
+        sectionId = sectionId,
     )
 
     internal fun toFilter(): Filter = Filter(
@@ -57,7 +60,7 @@ fun EntryProviderScope<NavKey>.addSearchResult(
     entry<SearchResultRoute> { key ->
         SearchResultScreen(
             viewModel = viewModel<SearchResultViewModel, SearchResultViewModel.Factory> { factory ->
-                factory.create(key.toFilter())
+                factory.create(key.toFilter(), key.sectionId)
             },
             back = back,
             openSearchInput = openSearchInput,

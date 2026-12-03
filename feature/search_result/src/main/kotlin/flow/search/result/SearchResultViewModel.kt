@@ -14,7 +14,9 @@ import flow.domain.usecase.AddSearchHistoryUseCase
 import flow.domain.usecase.AddSectionUseCase
 import flow.domain.usecase.EnrichFilterUseCase
 import flow.domain.usecase.ObserveSearchPagingDataUseCase
+import flow.domain.usecase.ObserveSectionsUseCase
 import flow.domain.usecase.ToggleFavoriteUseCase
+import flow.domain.usecase.UpdateSectionUseCase
 import flow.logger.api.LoggerFactory
 import flow.models.forum.Category
 import flow.models.search.Filter
@@ -36,12 +38,15 @@ import org.orbitmvi.orbit.viewmodel.container
 @HiltViewModel(assistedFactory = SearchResultViewModel.Factory::class)
 internal class SearchResultViewModel @AssistedInject constructor(
     @Assisted initialFilter: Filter,
+    @Assisted sectionId: Long?,
     loggerFactory: LoggerFactory,
     private val observeSearchPagingDataUseCase: ObserveSearchPagingDataUseCase,
     private val addSearchHistoryUseCase: AddSearchHistoryUseCase,
     private val enrichFilterUseCase: EnrichFilterUseCase,
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
     private val addSectionUseCase: AddSectionUseCase,
+    private val updateSectionUseCase: UpdateSectionUseCase,
+    private val observeSectionsUseCase: ObserveSectionsUseCase,
 ) : ViewModel(), ContainerHost<SearchPageState, SearchResultSideEffect> {
     private val logger = loggerFactory.get("SearchResultViewModel")
     private val mutableFilter = MutableStateFlow(initialFilter)
@@ -49,11 +54,11 @@ internal class SearchResultViewModel @AssistedInject constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(filter: Filter): SearchResultViewModel
+        fun create(filter: Filter, sectionId: Long?): SearchResultViewModel
     }
 
     override val container: Container<SearchPageState, SearchResultSideEffect> = container(
-        initialState = SearchPageState(mutableFilter.value),
+        initialState = SearchPageState(filter = mutableFilter.value, openedSectionId = sectionId),
         onCreate = {
             val enriched = enrichFilterUseCase(state.filter)
             mutableFilter.emit(enriched)
@@ -65,6 +70,12 @@ internal class SearchResultViewModel @AssistedInject constructor(
                 launch {
                     mutableFilter.collectLatest { filter ->
                         reduce { state.copy(filter = filter) }
+                    }
+                }
+                // To tell whether this search is saved already, or differs from the section it came from.
+                launch {
+                    observeSectionsUseCase().collectLatest { sections ->
+                        reduce { state.copy(sections = sections) }
                     }
                 }
             }
@@ -103,7 +114,12 @@ internal class SearchResultViewModel @AssistedInject constructor(
             is SearchResultAction.ListBottomReached -> onListBottomReached()
             is SearchResultAction.RetryClick -> onRetryClick()
             is SearchResultAction.SearchClick -> onSearchClick()
-            is SearchResultAction.SaveSectionClick -> intent { reduce { state.copy(saveSectionDialog = true) } }
+            is SearchResultAction.SaveSectionClick -> onSaveSectionClick()
+            is SearchResultAction.UpdateSectionConfirm -> onUpdateSection()
+            is SearchResultAction.SaveAsNewSectionClick -> intent {
+                reduce { state.copy(updateSectionDialog = false, saveSectionDialog = true) }
+            }
+            is SearchResultAction.UpdateSectionDismiss -> intent { reduce { state.copy(updateSectionDialog = false) } }
             is SearchResultAction.SaveSectionDismiss -> intent { reduce { state.copy(saveSectionDialog = false) } }
             is SearchResultAction.SaveSection -> onSaveSection(action.title)
             is SearchResultAction.RefineClick -> intent { reduce { state.copy(refineDialog = true) } }
@@ -142,6 +158,27 @@ internal class SearchResultViewModel @AssistedInject constructor(
     private fun onSearchClick() = intent {
         val filter = state.filter.copy(period = Period.ALL_TIME)
         postSideEffect(SearchResultSideEffect.OpenSearchInput(filter))
+    }
+
+    /**
+     * Saving a search that is saved already only says where it is; a changed
+     * search from a section offers to update it rather than make a copy.
+     */
+    private fun onSaveSectionClick() = intent {
+        val saved = state.savedSection
+        when {
+            saved != null -> postSideEffect(SearchResultSideEffect.ShowAlreadySaved(saved.title))
+            state.openedSection != null -> reduce { state.copy(updateSectionDialog = true) }
+            else -> reduce { state.copy(saveSectionDialog = true) }
+        }
+    }
+
+    private fun onUpdateSection() = intent {
+        reduce { state.copy(updateSectionDialog = false) }
+        val section = state.openedSection ?: return@intent
+        runSuspendCatching { updateSectionUseCase(section.id, section.title, state.filter) }
+            .onSuccess { postSideEffect(SearchResultSideEffect.ShowSectionUpdated(section.title)) }
+            .onFailure { postSideEffect(SearchResultSideEffect.ShowFavoriteToggleError) }
     }
 
     private fun onSaveSection(title: String) = intent {

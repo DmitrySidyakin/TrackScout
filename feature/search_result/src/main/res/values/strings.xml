@@ -37,4 +37,11 @@
     <string name="new_section_exit_text_incomplete">What you have put in will be lost: choose forum sections or say what to look for to save it.</string>
     <string name="new_section_exit_discard">Discard</string>
     <string name="new_section_exit_stay">Keep editing</string>
+    <string name="search_screen_section_saved_description">Saved in Bookmarks</string>
+    <string name="search_screen_section_already_saved">Already in Bookmarks as “%1$s”</string>
+    <string name="search_screen_section_updated">Section “%1$s” updated</string>
+    <string name="search_screen_update_section_title">Save the changes?</string>
+    <string name="search_screen_update_section_text">This search differs from the section “%1$s” it was opened from.</string>
+    <string name="search_screen_update_section_confirm">Update the section</string>
+    <string name="search_screen_update_section_as_new">Save as new</string>
 </resources>

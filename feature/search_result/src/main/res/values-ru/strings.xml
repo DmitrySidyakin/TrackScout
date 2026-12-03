@@ -38,4 +38,11 @@
     <string name="new_section_exit_text_incomplete">Введённое пропадёт: чтобы сохранить раздел, выберите разделы форума или задайте, что искать.</string>
     <string name="new_section_exit_discard">Не сохранять</string>
     <string name="new_section_exit_stay">Продолжить</string>
+    <string name="search_screen_section_saved_description">Сохранён в Закладках</string>
+    <string name="search_screen_section_already_saved">Уже в Закладках: «%1$s»</string>
+    <string name="search_screen_section_updated">Раздел «%1$s» обновлён</string>
+    <string name="search_screen_update_section_title">Сохранить изменения?</string>
+    <string name="search_screen_update_section_text">Поиск отличается от раздела «%1$s», из которого он открыт.</string>
+    <string name="search_screen_update_section_confirm">Обновить раздел</string>
+    <string name="search_screen_update_section_as_new">Сохранить как новый</string>
 </resources>

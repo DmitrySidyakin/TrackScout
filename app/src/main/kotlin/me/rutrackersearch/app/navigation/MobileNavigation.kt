@@ -170,7 +170,7 @@ private fun EntryProviderScope<NavKey>.addBookmarksTab(navigator: Navigator) {
                     icon = FlowIcons.Bookmarks,
                     content = {
                         SectionsScreen(
-                            openSearch = { filter, _ -> navigator.navigate(SearchResultRoute(filter)) },
+                            openSearch = { filter, id -> navigator.navigate(SearchResultRoute(filter, sectionId = id)) },
                             openNewSection = { navigator.navigate(NewSectionRoute) },
                             openEditor = { id -> navigator.navigate(EditSectionRoute(id)) },
                         )

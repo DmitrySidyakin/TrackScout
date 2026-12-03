@@ -26,6 +26,9 @@ internal sealed interface SearchResultAction {
     data object SearchClick : SearchResultAction
     data object SaveSectionClick : SearchResultAction
     data object SaveSectionDismiss : SearchResultAction
+    data object UpdateSectionConfirm : SearchResultAction
+    data object SaveAsNewSectionClick : SearchResultAction
+    data object UpdateSectionDismiss : SearchResultAction
     data object RefineClick : SearchResultAction
     data object RefineDismiss : SearchResultAction
 }
