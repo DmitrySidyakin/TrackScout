@@ -1,5 +1,6 @@
 package flow.search.result.section
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import flow.designsystem.component.BackButton
 import flow.designsystem.component.Body
 import flow.designsystem.component.BodyLarge
 import flow.designsystem.component.Button
+import flow.designsystem.component.Dialog
 import flow.designsystem.component.Icon
 import flow.designsystem.component.LazyList
 import flow.designsystem.component.LocalSnackbarHostState
@@ -71,7 +73,16 @@ internal fun NewSectionScreen(
         }
     }
     val state by viewModel.collectAsState()
+    // The system back, a gesture included, asks first like the app bar arrow
+    // does once something has been put in.
+    BackHandler(enabled = viewModel.isDirty(state)) { viewModel.perform(NewSectionAction.BackClick) }
     NewSectionScreen(state, viewModel, viewModel::perform)
+    if (state.exitDialog) {
+        ExitDialog(
+            canSave = state.canSearch(viewModel.editor),
+            onAction = viewModel::perform,
+        )
+    }
     if (state.forumPicker) {
         ForumPickerDialog(
             selected = state.categories,
@@ -172,6 +183,47 @@ private fun NewSectionScreen(
                 }
             }
         }
+    },
+)
+
+/**
+ * Leaving a filled-in form: keep the section, throw it away, or go on editing.
+ * Saving is offered only when the form makes a section.
+ */
+@Composable
+private fun ExitDialog(
+    canSave: Boolean,
+    onAction: (NewSectionAction) -> Unit,
+) = Dialog(
+    onDismissRequest = { onAction(NewSectionAction.ExitDismiss) },
+    title = { Text(stringResource(R.string.new_section_exit_title)) },
+    text = {
+        Text(
+            stringResource(
+                if (canSave) R.string.new_section_exit_text else R.string.new_section_exit_text_incomplete,
+            ),
+        )
+    },
+    confirmButton = {
+        Row {
+            TextButton(
+                text = stringResource(R.string.new_section_exit_discard),
+                color = AppTheme.colors.error,
+                onClick = { onAction(NewSectionAction.ExitConfirm) },
+            )
+            if (canSave) {
+                TextButton(
+                    text = stringResource(flow.ui.R.string.section_dialog_save),
+                    onClick = { onAction(NewSectionAction.SaveClick) },
+                )
+            }
+        }
+    },
+    dismissButton = {
+        TextButton(
+            text = stringResource(R.string.new_section_exit_stay),
+            onClick = { onAction(NewSectionAction.ExitDismiss) },
+        )
     },
 )
 

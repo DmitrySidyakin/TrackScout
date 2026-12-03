@@ -3,6 +3,7 @@ package flow.search.result.domain
 import flow.dispatchers.api.Dispatchers
 import flow.domain.usecase.GetForumUseCase
 import flow.models.forum.Category
+import flow.models.forum.isServiceForum
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -18,7 +19,13 @@ internal class GetCategoriesByGroupIdUseCase @Inject constructor(
                     root.children.forEach { forum ->
                         if (forum.id == id) {
                             add(Category(forum.id, forum.name))
-                            addAll(forum.children.map { Category(it.id, it.name) })
+                            // Picking a group means its releases: its request, chat and
+                            // rules subsections stay out unless picked one by one.
+                            addAll(
+                                forum.children
+                                    .filterNot { isServiceForum(it.name) }
+                                    .map { Category(it.id, it.name) },
+                            )
                             return@apply
                         }
                     }

@@ -32,4 +32,9 @@
     <string name="new_section_save">Сохранить раздел</string>
     <string name="new_section_show_results">Показать результаты</string>
     <string name="new_section_name_auto">Название будет: %1$s</string>
+    <string name="new_section_exit_title">Выйти из нового раздела?</string>
+    <string name="new_section_exit_text">Введённое ещё не сохранено.</string>
+    <string name="new_section_exit_text_incomplete">Введённое пропадёт: чтобы сохранить раздел, выберите разделы форума или задайте, что искать.</string>
+    <string name="new_section_exit_discard">Не сохранять</string>
+    <string name="new_section_exit_stay">Продолжить</string>
 </resources>

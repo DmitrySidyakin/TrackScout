@@ -31,4 +31,9 @@
     <string name="new_section_save">Save the section</string>
     <string name="new_section_show_results">Show the results</string>
     <string name="new_section_name_auto">Will be named: %1$s</string>
+    <string name="new_section_exit_title">Leave the new section?</string>
+    <string name="new_section_exit_text">What you have put in is not saved yet.</string>
+    <string name="new_section_exit_text_incomplete">What you have put in will be lost: choose forum sections or say what to look for to save it.</string>
+    <string name="new_section_exit_discard">Discard</string>
+    <string name="new_section_exit_stay">Keep editing</string>
 </resources>

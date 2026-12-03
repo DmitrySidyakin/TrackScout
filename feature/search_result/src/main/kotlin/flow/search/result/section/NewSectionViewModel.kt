@@ -41,7 +41,18 @@ internal class NewSectionViewModel @Inject constructor(
     fun perform(action: NewSectionAction) {
         logger.d { "Perform $action" }
         when (action) {
-            is NewSectionAction.BackClick -> intent { postSideEffect(NewSectionSideEffect.Back) }
+            is NewSectionAction.BackClick -> intent {
+                if (isDirty(state)) {
+                    reduce { state.copy(exitDialog = true) }
+                } else {
+                    postSideEffect(NewSectionSideEffect.Back)
+                }
+            }
+            is NewSectionAction.ExitConfirm -> intent {
+                reduce { state.copy(exitDialog = false) }
+                postSideEffect(NewSectionSideEffect.Back)
+            }
+            is NewSectionAction.ExitDismiss -> intent { reduce { state.copy(exitDialog = false) } }
             is NewSectionAction.ForumsClick -> intent { reduce { state.copy(forumPicker = true) } }
             is NewSectionAction.ForumsDismiss -> intent { reduce { state.copy(forumPicker = false) } }
             is NewSectionAction.ForumsPicked -> intent {
@@ -59,7 +70,12 @@ internal class NewSectionViewModel @Inject constructor(
         }
     }
 
+    /** Whether leaving would throw away something the user put in. */
+    fun isDirty(state: NewSectionState): Boolean =
+        title.isNotBlank() || state.categories.isNotEmpty() || editor.parts != QueryParts()
+
     private fun onSave() = intent {
+        reduce { state.copy(exitDialog = false) }
         if (!state.canSearch(editor)) return@intent
         val filter = filter(state.categories)
         val title = title.trim().ifBlank { filter.sectionTitle() }

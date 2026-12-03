@@ -4,6 +4,8 @@ import flow.models.forum.Category
 
 internal sealed interface NewSectionAction {
     data object BackClick : NewSectionAction
+    data object ExitConfirm : NewSectionAction
+    data object ExitDismiss : NewSectionAction
     data object ForumsClick : NewSectionAction
     data object ForumsDismiss : NewSectionAction
     data class ForumsPicked(val categories: List<Category>) : NewSectionAction
