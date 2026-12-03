@@ -19,4 +19,16 @@
     <string name="search_screen_refine_title">Year, country, genre</string>
     <string name="search_screen_refine_apply">Apply</string>
     <string name="search_screen_refine_clear">Clear</string>
+    <string name="new_section_title">New section</string>
+    <string name="new_section_name_example">E.g. French films of the 60s</string>
+    <string name="new_section_name_hint">Leave it empty to name the section after what it looks for</string>
+    <string name="new_section_forums">Forum sections</string>
+    <string name="new_section_forums_all">The whole tracker</string>
+    <string name="new_section_forums_count">Picked: %1$d</string>
+    <string name="new_section_forums_pick">Choose</string>
+    <string name="new_section_forum_remove">Remove %1$s</string>
+    <string name="new_section_empty_hint">Choose forum sections or say what to look for</string>
+    <string name="new_section_save">Save the section</string>
+    <string name="new_section_show_results">Show the results</string>
+    <string name="new_section_name_auto">Will be named: %1$s</string>
 </resources>

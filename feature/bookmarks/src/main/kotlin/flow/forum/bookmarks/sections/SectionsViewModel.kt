@@ -44,6 +44,7 @@ internal class SectionsViewModel @Inject constructor(
             is SectionsAction.SectionClick -> intent {
                 postSideEffect(SectionsSideEffect.OpenSearch(action.section.filter))
             }
+            is SectionsAction.NewClick -> intent { postSideEffect(SectionsSideEffect.OpenNewSection) }
             is SectionsAction.AddClick -> intent { reduce { state.copy(addDialog = true) } }
             is SectionsAction.AddByLink -> intent {
                 val filter = parseSearchLinkUseCase(action.link) ?: return@intent

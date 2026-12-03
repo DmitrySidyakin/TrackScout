@@ -1,0 +1,266 @@
+package flow.search.result.section
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import flow.designsystem.component.AppBar
+import flow.designsystem.component.BackButton
+import flow.designsystem.component.Body
+import flow.designsystem.component.BodyLarge
+import flow.designsystem.component.Button
+import flow.designsystem.component.Icon
+import flow.designsystem.component.LazyList
+import flow.designsystem.component.LocalSnackbarHostState
+import flow.designsystem.component.OutlinedTextField
+import flow.designsystem.component.Scaffold
+import flow.designsystem.component.Surface
+import flow.designsystem.component.Text
+import flow.designsystem.component.TextButton
+import flow.designsystem.component.rememberFocusRequester
+import flow.designsystem.drawables.FlowIcons
+import flow.designsystem.theme.AppTheme
+import flow.designsystem.utils.RunOnFirstComposition
+import flow.models.forum.Category
+import flow.models.search.Filter
+import flow.search.result.R
+import flow.search.result.categories.ForumPickerDialog
+import flow.ui.component.QueryPartsEditor
+import flow.ui.component.sectionTitle
+import org.orbitmvi.orbit.compose.collectAsState
+import org.orbitmvi.orbit.compose.collectSideEffect
+
+/**
+ * A user's section put together on its own screen rather than saved from a
+ * search: a name, forum sections picked from the whole forum map, and words,
+ * years, countries and genres. The results can be looked at before saving.
+ *
+ * The buttons sit below the form, not in the app bar: a TV remote reaches them
+ * from the genre chips with one press down.
+ */
+@Composable
+internal fun NewSectionScreen(
+    viewModel: NewSectionViewModel,
+    back: () -> Unit,
+    openSearchResult: (Filter) -> Unit,
+) {
+    val snackbarHost = LocalSnackbarHostState.current
+    val saveError = stringResource(flow.ui.R.string.error_something_goes_wrong)
+    viewModel.collectSideEffect { sideEffect ->
+        when (sideEffect) {
+            is NewSectionSideEffect.Back -> back()
+            is NewSectionSideEffect.OpenSearchResult -> openSearchResult(sideEffect.filter)
+            is NewSectionSideEffect.ShowSaveError -> snackbarHost.showSnackbar(saveError)
+        }
+    }
+    val state by viewModel.collectAsState()
+    NewSectionScreen(state, viewModel, viewModel::perform)
+    if (state.forumPicker) {
+        ForumPickerDialog(
+            selected = state.categories,
+            onSubmit = { viewModel.perform(NewSectionAction.ForumsPicked(it)) },
+            onDismiss = { viewModel.perform(NewSectionAction.ForumsDismiss) },
+        )
+    }
+}
+
+@Composable
+private fun NewSectionScreen(
+    state: NewSectionState,
+    viewModel: NewSectionViewModel,
+    onAction: (NewSectionAction) -> Unit,
+) = Scaffold(
+    topBar = { appBarState ->
+        AppBar(
+            navigationIcon = { BackButton { onAction(NewSectionAction.BackClick) } },
+            title = { Text(stringResource(R.string.new_section_title)) },
+            appBarState = appBarState,
+        )
+    },
+    content = { padding ->
+        val canSearch = state.canSearch(viewModel.editor)
+        LazyList(
+            modifier = Modifier.padding(padding),
+            contentPadding = PaddingValues(
+                horizontal = AppTheme.spaces.large,
+                vertical = AppTheme.spaces.large,
+            ),
+            verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.large),
+        ) {
+            item(key = "title") {
+                val focusRequester = rememberFocusRequester()
+                RunOnFirstComposition { focusRequester.requestFocus() }
+                val suggestion = viewModel.filter(state.categories).sectionTitle()
+                OutlinedTextField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester),
+                    value = viewModel.title,
+                    onValueChange = { viewModel.title = it },
+                    label = { Text(stringResource(flow.ui.R.string.section_dialog_name)) },
+                    placeholder = {
+                        Text(
+                            text = suggestion.ifBlank { stringResource(R.string.new_section_name_example) },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    // The placeholder shows only while the field has the focus, so the
+                    // name to be used is spelled out below it as well.
+                    supportingText = {
+                        Text(
+                            text = if (viewModel.title.isBlank() && suggestion.isNotBlank()) {
+                                stringResource(R.string.new_section_name_auto, suggestion)
+                            } else {
+                                stringResource(R.string.new_section_name_hint)
+                            },
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                )
+            }
+            item(key = "forums") {
+                ForumsBlock(
+                    categories = state.categories,
+                    onPickClick = { onAction(NewSectionAction.ForumsClick) },
+                    onRemoveClick = { onAction(NewSectionAction.RemoveForum(it)) },
+                )
+            }
+            item(key = "query") {
+                QueryPartsEditor(state = viewModel.editor, showWords = true)
+            }
+            item(key = "buttons") {
+                Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.small)) {
+                    if (!canSearch && viewModel.editor.isValid) {
+                        Body(
+                            text = stringResource(R.string.new_section_empty_hint),
+                            color = AppTheme.colors.outline,
+                        )
+                    }
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.new_section_save),
+                        enabled = canSearch,
+                        onClick = { onAction(NewSectionAction.SaveClick) },
+                    )
+                    TextButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.new_section_show_results),
+                        enabled = canSearch,
+                        onClick = { onAction(NewSectionAction.ShowResultsClick) },
+                    )
+                }
+            }
+        }
+    },
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ForumsBlock(
+    categories: List<Category>,
+    onPickClick: () -> Unit,
+    onRemoveClick: (Category) -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.small)) {
+    Text(
+        text = stringResource(R.string.new_section_forums),
+        style = AppTheme.typography.labelLarge,
+        color = AppTheme.colors.outline,
+    )
+    Surface(
+        onClick = onPickClick,
+        shape = AppTheme.shapes.large,
+        tonalElevation = AppTheme.elevations.small,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppTheme.spaces.large)
+                .defaultMinSize(minHeight = AppTheme.sizes.default),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon = FlowIcons.Forum, tint = AppTheme.colors.primary, contentDescription = null)
+            BodyLarge(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = AppTheme.spaces.medium, vertical = AppTheme.spaces.large),
+                text = if (categories.isEmpty()) {
+                    stringResource(R.string.new_section_forums_all)
+                } else {
+                    stringResource(R.string.new_section_forums_count, categories.size)
+                },
+            )
+            Text(
+                text = stringResource(R.string.new_section_forums_pick),
+                style = AppTheme.typography.labelLarge,
+                color = AppTheme.colors.primary,
+            )
+        }
+    }
+    if (categories.isNotEmpty()) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.small),
+            verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.small),
+        ) {
+            categories.forEach { category ->
+                RemovableChip(
+                    label = category.name.ifBlank { category.id },
+                    removeDescription = stringResource(R.string.new_section_forum_remove, category.name),
+                    onClick = { onRemoveClick(category) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemovableChip(
+    label: String,
+    removeDescription: String,
+    onClick: () -> Unit,
+) = Surface(
+    modifier = Modifier.height(32.dp),
+    onClick = onClick,
+    shape = AppTheme.shapes.circle,
+    color = AppTheme.colors.primaryContainer,
+) {
+    Box(
+        modifier = Modifier.padding(horizontal = AppTheme.spaces.mediumLarge),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                modifier = Modifier.weight(1f, fill = false),
+                text = label,
+                style = AppTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                modifier = Modifier.padding(start = AppTheme.spaces.small),
+                icon = FlowIcons.Clear,
+                contentDescription = removeDescription,
+            )
+        }
+    }
+}

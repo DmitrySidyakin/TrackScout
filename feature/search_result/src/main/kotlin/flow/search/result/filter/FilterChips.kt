@@ -85,7 +85,11 @@ internal fun FilterChips(
             label = when (categories.size) {
                 0 -> stringResource(R.string.search_screen_filter_category_label) + ": " +
                     stringResource(R.string.search_screen_filter_categories_all)
-                1 -> categories.single().name
+                // Until the forum map names it, a section from a link is only an id.
+                1 -> categories.single().name.ifBlank {
+                    stringResource(R.string.search_screen_filter_category_label) + ": " +
+                        stringResource(R.string.search_screen_filter_category_counter, 1)
+                }
                 else -> stringResource(R.string.search_screen_filter_category_label) + ": " +
                     stringResource(R.string.search_screen_filter_category_counter, categories.size)
             },

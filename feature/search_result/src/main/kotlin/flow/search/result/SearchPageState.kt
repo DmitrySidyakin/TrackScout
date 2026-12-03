@@ -5,6 +5,7 @@ import flow.models.forum.Category
 import flow.models.search.Filter
 import flow.models.topic.TopicModel
 import flow.models.topic.Torrent
+import flow.ui.component.sectionTitle
 
 internal data class SearchPageState(
     val filter: Filter,
@@ -31,8 +32,6 @@ internal val SearchPageState.categories
         is SearchResultContent.Initial -> emptyList()
     }
 
-/** A name to offer for the search saved as a section: its text, else its forum sections. */
+/** A name to offer for the search saved as a section: what it looks for, else its forum sections. */
 internal val SearchPageState.defaultSectionTitle: String
-    get() = filter.query?.takeIf(String::isNotBlank)
-        ?: filter.categories?.map(Category::name)?.filter(String::isNotBlank)?.joinToString(", ")
-        ?: ""
+    get() = filter.sectionTitle()

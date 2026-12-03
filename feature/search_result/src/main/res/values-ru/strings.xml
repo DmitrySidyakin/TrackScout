@@ -20,4 +20,16 @@
     <string name="search_screen_refine_title">Год, страна, жанр</string>
     <string name="search_screen_refine_apply">Применить</string>
     <string name="search_screen_refine_clear">Сбросить</string>
+    <string name="new_section_title">Новый раздел</string>
+    <string name="new_section_name_example">Например, Французское кино 60-х</string>
+    <string name="new_section_name_hint">Если оставить пустым, название составится из того, что ищется</string>
+    <string name="new_section_forums">Разделы форума</string>
+    <string name="new_section_forums_all">Весь трекер</string>
+    <string name="new_section_forums_count">Выбрано: %1$d</string>
+    <string name="new_section_forums_pick">Выбрать</string>
+    <string name="new_section_forum_remove">Убрать %1$s</string>
+    <string name="new_section_empty_hint">Выберите разделы форума или задайте, что искать</string>
+    <string name="new_section_save">Сохранить раздел</string>
+    <string name="new_section_show_results">Показать результаты</string>
+    <string name="new_section_name_auto">Название будет: %1$s</string>
 </resources>

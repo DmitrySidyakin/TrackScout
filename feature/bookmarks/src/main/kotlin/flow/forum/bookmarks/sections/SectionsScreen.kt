@@ -27,12 +27,12 @@ import flow.designsystem.drawables.FlowIcons
 import flow.designsystem.drawables.Icon
 import flow.designsystem.theme.AppTheme
 import flow.forum.bookmarks.R
-import flow.models.forum.Category
 import flow.models.search.Filter
 import flow.models.search.QueryParts
 import flow.models.search.Section
 import flow.navigation.viewModel
 import flow.ui.component.SectionDialog
+import flow.ui.component.forumsSummary
 import flow.ui.component.loadingItem
 import flow.ui.component.summary
 import org.orbitmvi.orbit.compose.collectAsState
@@ -42,19 +42,23 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 @Composable
 fun SectionsScreen(
     openSearch: (Filter) -> Unit,
+    openNewSection: () -> Unit,
 ) = SectionsScreen(
     viewModel = viewModel(),
     openSearch = openSearch,
+    openNewSection = openNewSection,
 )
 
 @Composable
 private fun SectionsScreen(
     viewModel: SectionsViewModel,
     openSearch: (Filter) -> Unit,
+    openNewSection: () -> Unit,
 ) {
     viewModel.collectSideEffect { sideEffect ->
         when (sideEffect) {
             is SectionsSideEffect.OpenSearch -> openSearch(sideEffect.filter)
+            is SectionsSideEffect.OpenNewSection -> openNewSection()
         }
     }
     val state by viewModel.collectAsState()
@@ -117,13 +121,7 @@ private fun SectionsList(
             onRemoveClick = { onAction(SectionsAction.RemoveClick(section)) },
         )
     }
-    item(key = "add") {
-        ActionItem(
-            icon = FlowIcons.Add,
-            text = stringResource(R.string.sections_add_by_link),
-            onClick = { onAction(SectionsAction.AddClick) },
-        )
-    }
+    // With nothing saved yet, what a section is comes first, then the ways to make one.
     if (sections.isEmpty()) {
         item(key = "hint") {
             Body(
@@ -135,6 +133,20 @@ private fun SectionsList(
                 color = AppTheme.colors.outline,
             )
         }
+    }
+    item(key = "new") {
+        ActionItem(
+            icon = FlowIcons.Add,
+            text = stringResource(R.string.sections_new),
+            onClick = { onAction(SectionsAction.NewClick) },
+        )
+    }
+    item(key = "add") {
+        ActionItem(
+            icon = FlowIcons.Connected,
+            text = stringResource(R.string.sections_add_by_link),
+            onClick = { onAction(SectionsAction.AddClick) },
+        )
     }
 }
 
@@ -185,9 +197,11 @@ private fun SectionItem(
                     overflow = TextOverflow.Ellipsis,
                 )
                 section.filter.description()?.let { description ->
-                    Body(
+                    Text(
                         text = description,
                         color = AppTheme.colors.outline,
+                        style = AppTheme.typography.bodyMedium,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -240,9 +254,8 @@ private fun ActionItem(
     }
 }
 
-/** "1960–1969 · драма · Фильмы 1960-х, Арт-хаус" — what the section searches for. */
+/** "1960–1969 · драма · Фильмы 1960-х, Арт-хаус +3" — what the section searches for. */
 private fun Filter.description(): String? = listOfNotNull(
     QueryParts.parse(query).summary(),
-    categories?.map(Category::name)?.filter(String::isNotBlank)?.takeIf(List<String>::isNotEmpty)
-        ?.joinToString(", "),
+    forumsSummary(),
 ).takeIf(List<String>::isNotEmpty)?.joinToString(" · ")

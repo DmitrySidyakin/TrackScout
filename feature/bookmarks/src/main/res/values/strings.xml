@@ -2,8 +2,9 @@
     <string name="forum_screen_title_bookmarks">Bookmarks</string>
     <string name="forum_screen_bookmarks_empty_subtitle">There will be list of forum bookmarks</string>
     <string name="forum_screen_bookmarks_empty_title">Bookmarks</string>
+    <string name="sections_new">New section</string>
     <string name="sections_add_by_link">Add a section by link</string>
-    <string name="sections_empty_hint">Save a search as a section with the bookmark button in the search results, or add one by a tracker search link — several forum sections and a query in one place.</string>
+    <string name="sections_empty_hint">Put together a section of your own: forum sections from the forum map and what to look for — years, countries, genres. A search can also be saved as a section with the bookmark button in its results.</string>
     <string name="sections_remove_title">Remove the section?</string>
     <string name="sections_remove_confirm">Remove</string>
     <string name="sections_edit_title">Edit the section</string>
