@@ -103,7 +103,9 @@ private fun List<PostElementDto>.toContent(): Content {
         addBreak()
         if (column.lastOrNull() != PostContent.Divider) {
             if (column.lastOrNull() == PostContent.Spacer) {
-                column.removeLast()
+                // Not removeLast(): with a new compileSdk it binds to List.removeLast,
+                // which Android has only since 15, and older devices crash on it.
+                column.removeAt(column.lastIndex)
             }
             column.add(PostContent.Divider)
         }
