@@ -25,4 +25,8 @@
     <string name="search_screen_unauthorized_subtitle">Для использования поиска необходимо авторизоваться</string>
     <string name="search_screen_unauthorized_title">Нет авторизации</string>
     <string name="search_screen_history_item_parts">Искать: %1$s</string>
+    <string name="search_screen_history_clear">Очистить историю</string>
+    <string name="search_screen_history_clear_title">Очистить историю поиска?</string>
+    <string name="search_screen_history_clear_text">Последние запросы будут удалены. Закреплённые останутся.</string>
+    <string name="search_screen_history_clear_confirm">Очистить</string>
 </resources>

@@ -16,3 +16,7 @@ internal sealed interface SearchState {
 
 internal val SearchState.showSearchAction: Boolean
     get() = this is SearchState.AuthorisedSearchState
+
+/** Recent, not pinned searches are there to clear. */
+internal val SearchState.canClearHistory: Boolean
+    get() = this is SearchState.SearchList && other.isNotEmpty()

@@ -7,6 +7,7 @@ internal sealed interface SearchAction {
     data class PinItemClick(val search: Search) : SearchAction
     data class SearchItemClick(val search: Search) : SearchAction
     data class UnpinItemClick(val search: Search) : SearchAction
+    data object ClearHistoryClick : SearchAction
     data object LoginClick : SearchAction
     data object SearchActionClick : SearchAction
 }

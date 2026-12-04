@@ -22,6 +22,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -41,9 +42,11 @@ import flow.designsystem.component.Body
 import flow.designsystem.component.BodyLarge
 import flow.designsystem.component.Button
 import flow.designsystem.component.CollectionPreviewParameterProvider
+import flow.designsystem.component.Dialog
 import flow.designsystem.component.Divider
 import flow.designsystem.component.Empty
 import flow.designsystem.component.Icon
+import flow.designsystem.component.IconButton
 import flow.designsystem.component.LazyList
 import flow.designsystem.component.Placeholder
 import flow.designsystem.component.Scaffold
@@ -51,6 +54,7 @@ import flow.designsystem.component.SearchButton
 import flow.designsystem.component.SearchIcon
 import flow.designsystem.component.Surface
 import flow.designsystem.component.Text
+import flow.designsystem.component.TextButton
 import flow.designsystem.component.ThemePreviews
 import flow.designsystem.drawables.FlowIcons
 import flow.designsystem.theme.AppTheme
@@ -174,8 +178,40 @@ private fun SearchScreenAppBar(
 ) = AppBar(
     title = { Text(stringResource(R.string.search_screen_title)) },
     actions = {
+        // Clearing cannot be undone, so it asks first; pinned searches are kept.
+        var confirmClear by remember { mutableStateOf(false) }
+        AnimatedVisibility(state.canClearHistory) {
+            IconButton(
+                icon = FlowIcons.Delete,
+                contentDescription = stringResource(R.string.search_screen_history_clear),
+                onClick = { confirmClear = true },
+            )
+        }
         AnimatedVisibility(state.showSearchAction) {
             SearchButton(onClick = { onAction(SearchAction.SearchActionClick) })
+        }
+        if (confirmClear) {
+            Dialog(
+                title = { Text(stringResource(R.string.search_screen_history_clear_title)) },
+                text = { Text(stringResource(R.string.search_screen_history_clear_text)) },
+                confirmButton = {
+                    TextButton(
+                        text = stringResource(R.string.search_screen_history_clear_confirm),
+                        color = AppTheme.colors.error,
+                        onClick = {
+                            confirmClear = false
+                            onAction(SearchAction.ClearHistoryClick)
+                        },
+                    )
+                },
+                dismissButton = {
+                    TextButton(
+                        text = stringResource(flow.designsystem.R.string.designsystem_action_cancel),
+                        onClick = { confirmClear = false },
+                    )
+                },
+                onDismissRequest = { confirmClear = false },
+            )
         }
     },
     appBarState = appBarState,

@@ -3,6 +3,7 @@ package flow.search
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import flow.domain.model.search.isEmpty
+import flow.domain.usecase.ClearSearchHistoryUseCase
 import flow.domain.usecase.ObserveAuthStateUseCase
 import flow.domain.usecase.ObserveSearchHistoryUseCase
 import flow.domain.usecase.PinSearchHistoryUseCase
@@ -24,6 +25,7 @@ internal class SearchViewModel @Inject constructor(
     private val removeSearchHistoryUseCase: RemoveSearchHistoryUseCase,
     private val pinSearchHistoryUseCase: PinSearchHistoryUseCase,
     private val unpinSearchHistoryUseCase: UnpinSearchHistoryUseCase,
+    private val clearSearchHistoryUseCase: ClearSearchHistoryUseCase,
     loggerFactory: LoggerFactory,
 ) : ViewModel(), ContainerHost<SearchState, SearchSideEffect> {
     private val logger = loggerFactory.get("SearchViewModel")
@@ -58,6 +60,7 @@ internal class SearchViewModel @Inject constructor(
     fun perform(action: SearchAction) {
         logger.d { "Perform $action" }
         when (action) {
+            is SearchAction.ClearHistoryClick -> onClearHistoryClick()
             is SearchAction.DeleteItemClick -> onDeleteItemClick(action.search)
             is SearchAction.LoginClick -> onLoginClick()
             is SearchAction.PinItemClick -> onPinItemClick(action.search)
@@ -69,6 +72,11 @@ internal class SearchViewModel @Inject constructor(
 
     private fun onDeleteItemClick(search: Search) = intent {
         removeSearchHistoryUseCase(search)
+    }
+
+    private fun onClearHistoryClick() = intent {
+        runCatching { clearSearchHistoryUseCase() }
+            .onFailure { logger.e(it) { "Clear search history error" } }
     }
 
     private fun onLoginClick() = intent {
