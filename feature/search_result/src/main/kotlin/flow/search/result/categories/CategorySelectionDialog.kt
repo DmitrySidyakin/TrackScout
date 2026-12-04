@@ -61,8 +61,8 @@ internal fun CategorySelectionDialog(
                             Page(labelResId = R.string.search_screen_filter_categories_all) {
                                 CategorySelectionScreen(
                                     selectedCategories = selectedState,
-                                    onCategoriesSelected = selectedState::addAll,
-                                    onCategoriesRemoved = selectedState::removeAll,
+                                    onCategoriesSelected = selectedState::addNew,
+                                    onCategoriesRemoved = selectedState::removeById,
                                 )
                             },
                         ),

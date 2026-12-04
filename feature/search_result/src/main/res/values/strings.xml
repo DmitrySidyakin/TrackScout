@@ -44,4 +44,7 @@
     <string name="search_screen_update_section_text">This search differs from the section “%1$s” it was opened from.</string>
     <string name="search_screen_update_section_confirm">Update the section</string>
     <string name="search_screen_update_section_as_new">Save as new</string>
+    <string name="forum_search_hint">Find a forum section</string>
+    <string name="forum_search_nothing">No forum section has these words in its name</string>
+    <string name="new_section_forum_whole">%1$s · all</string>
 </resources>

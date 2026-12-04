@@ -35,12 +35,13 @@ import flow.designsystem.component.Scaffold
 import flow.designsystem.component.Surface
 import flow.designsystem.component.Text
 import flow.designsystem.component.TextButton
+import flow.designsystem.component.rememberTvTextFieldState
 import flow.designsystem.drawables.FlowIcons
 import flow.designsystem.theme.AppTheme
-import flow.models.forum.Category
 import flow.models.search.Filter
 import flow.search.result.R
 import flow.search.result.categories.ForumPickerDialog
+import flow.search.result.domain.PickedForums
 import flow.ui.component.QueryPartsEditor
 import flow.ui.component.loadingItem
 import flow.ui.component.sectionTitle
@@ -125,8 +126,12 @@ private fun SectionEditorScreen(
             // keyboard over half the form would hide the forum sections.
             item(key = "title") {
                 val suggestion = viewModel.filter(state.categories).sectionTitle()
+                val tvTitle = rememberTvTextFieldState()
                 OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(tvTitle.modifier),
+                    readOnly = tvTitle.readOnly,
                     value = viewModel.title,
                     onValueChange = { viewModel.title = it },
                     label = { Text(stringResource(flow.ui.R.string.section_dialog_name)) },
@@ -156,9 +161,9 @@ private fun SectionEditorScreen(
             }
             item(key = "forums") {
                 ForumsBlock(
-                    categories = state.categories,
+                    picked = state.pickedForums,
                     onPickClick = { onAction(SectionEditorAction.ForumsClick) },
-                    onRemoveClick = { onAction(SectionEditorAction.RemoveForum(it)) },
+                    onRemoveClick = { onAction(SectionEditorAction.RemoveForums(it.ids)) },
                 )
             }
             item(key = "query") {
@@ -233,9 +238,9 @@ private fun ExitDialog(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ForumsBlock(
-    categories: List<Category>,
+    picked: List<PickedForums>,
     onPickClick: () -> Unit,
-    onRemoveClick: (Category) -> Unit,
+    onRemoveClick: (PickedForums) -> Unit,
 ) = Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.small)) {
     Text(
         text = stringResource(R.string.new_section_forums),
@@ -259,10 +264,10 @@ private fun ForumsBlock(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = AppTheme.spaces.medium, vertical = AppTheme.spaces.large),
-                text = if (categories.isEmpty()) {
+                text = if (picked.isEmpty()) {
                     stringResource(R.string.new_section_forums_all)
                 } else {
-                    stringResource(R.string.new_section_forums_count, categories.size)
+                    stringResource(R.string.new_section_forums_count, picked.size)
                 },
             )
             Text(
@@ -272,16 +277,21 @@ private fun ForumsBlock(
             )
         }
     }
-    if (categories.isNotEmpty()) {
+    if (picked.isNotEmpty()) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.small),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.small),
         ) {
-            categories.forEach { category ->
+            picked.forEach { forums ->
+                val label = if (forums.whole) {
+                    stringResource(R.string.new_section_forum_whole, forums.name)
+                } else {
+                    forums.name
+                }
                 RemovableChip(
-                    label = category.name.ifBlank { category.id },
-                    removeDescription = stringResource(R.string.new_section_forum_remove, category.name),
-                    onClick = { onRemoveClick(category) },
+                    label = label,
+                    removeDescription = stringResource(R.string.new_section_forum_remove, label),
+                    onClick = { onRemoveClick(forums) },
                 )
             }
         }

@@ -45,4 +45,7 @@
     <string name="search_screen_update_section_text">Поиск отличается от раздела «%1$s», из которого он открыт.</string>
     <string name="search_screen_update_section_confirm">Обновить раздел</string>
     <string name="search_screen_update_section_as_new">Сохранить как новый</string>
+    <string name="forum_search_hint">Найти раздел форума</string>
+    <string name="forum_search_nothing">Нет разделов с такими словами в названии</string>
+    <string name="new_section_forum_whole">%1$s · целиком</string>
 </resources>

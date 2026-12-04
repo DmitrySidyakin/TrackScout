@@ -9,7 +9,7 @@ internal sealed interface SectionEditorAction {
     data object ForumsClick : SectionEditorAction
     data object ForumsDismiss : SectionEditorAction
     data class ForumsPicked(val categories: List<Category>) : SectionEditorAction
-    data class RemoveForum(val category: Category) : SectionEditorAction
+    data class RemoveForums(val ids: Set<String>) : SectionEditorAction
     data object SaveClick : SectionEditorAction
     data object ShowResultsClick : SectionEditorAction
 }

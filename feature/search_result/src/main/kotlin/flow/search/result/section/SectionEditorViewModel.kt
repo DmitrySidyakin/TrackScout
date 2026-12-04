@@ -10,6 +10,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import flow.common.runSuspendCatching
 import flow.domain.usecase.AddSectionUseCase
+import flow.domain.usecase.GetForumUseCase
 import flow.domain.usecase.GetSectionUseCase
 import flow.domain.usecase.UpdateSectionUseCase
 import flow.logger.api.LoggerFactory
@@ -33,6 +34,7 @@ internal class SectionEditorViewModel @AssistedInject constructor(
     @Assisted private val sectionId: Long?,
     private val addSectionUseCase: AddSectionUseCase,
     private val getSectionUseCase: GetSectionUseCase,
+    private val getForumUseCase: GetForumUseCase,
     private val updateSectionUseCase: UpdateSectionUseCase,
     loggerFactory: LoggerFactory,
 ) : ViewModel(), ContainerHost<SectionEditorState, SectionEditorSideEffect> {
@@ -55,8 +57,18 @@ internal class SectionEditorViewModel @AssistedInject constructor(
 
     override val container: Container<SectionEditorState, SectionEditorSideEffect> = container(
         initialState = SectionEditorState(sectionId = sectionId, loading = sectionId != null),
-        onCreate = { if (sectionId != null) load(sectionId) },
+        onCreate = {
+            if (sectionId != null) load(sectionId)
+            loadForumMap()
+        },
     )
+
+    // Without the map the chips just list every forum one by one.
+    private fun loadForumMap() = intent {
+        runSuspendCatching { getForumUseCase().children }
+            .onSuccess { roots -> reduce { state.copy(forumMap = roots) } }
+            .onFailure { logger.e(it) { "Forum map error" } }
+    }
 
     private fun load(id: Long) = intent {
         val section = runSuspendCatching { getSectionUseCase(id) }.getOrNull()
@@ -98,8 +110,8 @@ internal class SectionEditorViewModel @AssistedInject constructor(
             is SectionEditorAction.ForumsPicked -> intent {
                 reduce { state.copy(categories = action.categories, forumPicker = false) }
             }
-            is SectionEditorAction.RemoveForum -> intent {
-                reduce { state.copy(categories = state.categories.filter { it.id != action.category.id }) }
+            is SectionEditorAction.RemoveForums -> intent {
+                reduce { state.copy(categories = state.categories.filterNot { it.id in action.ids }) }
             }
             is SectionEditorAction.SaveClick -> onSave()
             is SectionEditorAction.ShowResultsClick -> intent {

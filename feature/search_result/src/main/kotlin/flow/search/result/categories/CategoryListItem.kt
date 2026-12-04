@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import flow.designsystem.component.CheckBox
 import flow.designsystem.component.ExpandCollapseIcon
 import flow.designsystem.component.Surface
@@ -93,20 +94,33 @@ internal fun ExpandableSelectableCategoryListItem(
         },
         label = "ExpandableSelectableCategoryListItem_Elevation",
     )
-    Surface(
-        onClick = onExpand,
-        tonalElevation = elevation,
-    ) {
-        CategoryListItem(
-            modifier = modifier,
-            text = text,
-            highlighted = selected != ToggleableState.Off,
-            icons = {
-                ExpandCollapseIcon(expanded = expanded)
-                CheckBox(selectState = selected, onClick = onSelect)
-            },
-            contentPadding = contentPadding,
-        )
+    // Two surfaces side by side rather than a checkbox inside a clickable row:
+    // a TV remote cannot focus a button nested in another clickable.
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            modifier = Modifier.weight(1f),
+            onClick = onExpand,
+            tonalElevation = elevation,
+        ) {
+            CategoryListItem(
+                text = text,
+                highlighted = selected != ToggleableState.Off,
+                icons = { ExpandCollapseIcon(expanded = expanded) },
+                contentPadding = PaddingValues(start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr)),
+            )
+        }
+        Surface(
+            onClick = onSelect,
+            tonalElevation = elevation,
+        ) {
+            CheckBox(
+                modifier = Modifier.padding(
+                    start = AppTheme.spaces.small,
+                    end = contentPadding.calculateRightPadding(LayoutDirection.Ltr),
+                ),
+                selectState = selected,
+            )
+        }
     }
 }
 

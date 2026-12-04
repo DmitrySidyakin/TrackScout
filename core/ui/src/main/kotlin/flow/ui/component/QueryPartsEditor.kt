@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import flow.designsystem.component.OutlinedTextField
+import flow.designsystem.component.rememberTvTextFieldState
 import flow.designsystem.component.Surface
 import flow.designsystem.component.Text
 import flow.designsystem.theme.AppTheme
@@ -89,10 +90,13 @@ fun QueryPartsEditor(
     verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.medium),
 ) {
     if (showWords) {
+        val tvWords = rememberTvTextFieldState()
         OutlinedTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(firstFieldModifier),
+                .then(firstFieldModifier)
+                .then(tvWords.modifier),
+            readOnly = tvWords.readOnly,
             value = state.words,
             onValueChange = { state.words = it },
             label = { Text(stringResource(R.string.query_parts_words)) },
@@ -101,10 +105,14 @@ fun QueryPartsEditor(
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.medium)) {
+        val tvYearFrom = rememberTvTextFieldState()
+        val tvYearTo = rememberTvTextFieldState()
         OutlinedTextField(
             modifier = Modifier
                 .weight(1f)
-                .then(if (showWords) Modifier else firstFieldModifier),
+                .then(if (showWords) Modifier else firstFieldModifier)
+                .then(tvYearFrom.modifier),
+            readOnly = tvYearFrom.readOnly,
             value = state.yearFrom,
             onValueChange = { state.yearFrom = it.filter(Char::isDigit).take(4) },
             label = { Text(stringResource(R.string.query_parts_year_from)) },
@@ -113,7 +121,10 @@ fun QueryPartsEditor(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         )
         OutlinedTextField(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .then(tvYearTo.modifier),
+            readOnly = tvYearTo.readOnly,
             value = state.yearTo,
             onValueChange = { state.yearTo = it.filter(Char::isDigit).take(4) },
             label = { Text(stringResource(R.string.query_parts_year_to)) },
@@ -122,8 +133,12 @@ fun QueryPartsEditor(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         )
     }
+    val tvCountries = rememberTvTextFieldState()
     OutlinedTextField(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(tvCountries.modifier),
+        readOnly = tvCountries.readOnly,
         value = state.countries,
         onValueChange = { state.countries = it },
         label = { Text(stringResource(R.string.query_parts_countries)) },

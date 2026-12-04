@@ -6,4 +6,5 @@ internal sealed interface CategorySelectionAction {
     data object RetryClick : CategorySelectionAction
     data class ExpandClick(val item: ForumTreeItem) : CategorySelectionAction
     data class SelectClick(val item: ForumTreeItem) : CategorySelectionAction
+    data class QueryChange(val query: String) : CategorySelectionAction
 }

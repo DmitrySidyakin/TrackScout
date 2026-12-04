@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import flow.designsystem.component.Surface
 import flow.designsystem.component.Text
 import flow.designsystem.component.TextButton
+import flow.designsystem.platform.LocalPlatformType
+import flow.designsystem.platform.PlatformType
 import flow.designsystem.theme.AppTheme
 import flow.models.forum.Category
 import flow.search.result.R
@@ -38,39 +41,68 @@ internal fun ForumPickerDialog(
             shape = AppTheme.shapes.large,
             tonalElevation = AppTheme.elevations.medium,
         ) {
-            Column {
-                Text(
-                    modifier = Modifier.padding(
-                        horizontal = AppTheme.spaces.extraLarge,
-                        vertical = AppTheme.spaces.large,
-                    ),
-                    text = stringResource(R.string.new_section_forums),
-                    style = AppTheme.typography.titleMedium,
+            // A remote reaches buttons under a long list only past its last row,
+            // so on TV they sit beside the title, one step up from the search field.
+            val isTv = LocalPlatformType.current == PlatformType.TV
+            val buttons: @Composable () -> Unit = {
+                TextButton(
+                    text = stringResource(flow.designsystem.R.string.designsystem_action_cancel),
+                    onClick = onDismiss,
                 )
+                TextButton(
+                    text = stringResource(flow.designsystem.R.string.designsystem_action_apply),
+                    onClick = { onSubmit(selectedState.toList()) },
+                )
+            }
+            Column {
+                Row(
+                    modifier = Modifier.padding(
+                        start = AppTheme.spaces.extraLarge,
+                        end = AppTheme.spaces.large,
+                        top = AppTheme.spaces.small,
+                        bottom = AppTheme.spaces.small,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = AppTheme.spaces.medium),
+                        text = stringResource(R.string.new_section_forums),
+                        style = AppTheme.typography.titleMedium,
+                    )
+                    if (isTv) buttons()
+                }
                 Box(modifier = Modifier.weight(1f)) {
                     CategorySelectionScreen(
                         selectedCategories = selectedState,
-                        onCategoriesSelected = selectedState::addAll,
-                        onCategoriesRemoved = selectedState::removeAll,
+                        onCategoriesSelected = selectedState::addNew,
+                        onCategoriesRemoved = selectedState::removeById,
                     )
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AppTheme.spaces.large, vertical = AppTheme.spaces.small),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(
-                        text = stringResource(flow.designsystem.R.string.designsystem_action_cancel),
-                        onClick = onDismiss,
-                    )
-                    TextButton(
-                        text = stringResource(flow.designsystem.R.string.designsystem_action_apply),
-                        // Picking a group adds its sections, some of which may be picked already.
-                        onClick = { onSubmit(selectedState.distinctBy(Category::id)) },
-                    )
+                if (!isTv) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AppTheme.spaces.large, vertical = AppTheme.spaces.small),
+                        horizontalArrangement = Arrangement.End,
+                    ) { buttons() }
                 }
             }
         }
     }
+}
+
+/*
+ * Picks are matched by id: a forum taken from search results may carry another
+ * name than the forum map gives it.
+ */
+internal fun MutableList<Category>.addNew(items: List<Category>) {
+    val ids = mapTo(mutableSetOf(), Category::id)
+    addAll(items.filter { ids.add(it.id) })
+}
+
+internal fun MutableList<Category>.removeById(items: List<Category>) {
+    val ids = items.mapTo(mutableSetOf(), Category::id)
+    removeAll { it.id in ids }
 }

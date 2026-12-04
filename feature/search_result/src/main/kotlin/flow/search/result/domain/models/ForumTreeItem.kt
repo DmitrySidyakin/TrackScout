@@ -9,6 +9,9 @@ internal sealed interface ForumTreeItem {
         override val name: String,
         val expandable: Boolean,
         val expanded: Boolean,
+        /** Whether it has releases to pick all at once; a heading of chats has none. */
+        val selectable: Boolean = false,
+        val selectState: SelectState = SelectState.Unselected,
         /** Some of its forum sections are picked, so it is marked even when collapsed. */
         val hasSelected: Boolean = false,
     ) : ForumTreeItem
