@@ -7,7 +7,9 @@ package flow.models.search
  * The tracker has no year, country or genre filters, but its text search
  * covers the title, and understands: space - AND, `|` - OR (binding tighter
  * than AND, so `франция 1962|1963` is France in 1962 or 1963), `*` - a word's
- * ending. So each part becomes one AND-ed group of alternatives.
+ * ending. So each part becomes one AND-ed group of alternatives. The
+ * tracker refuses a query with more than [MAX_WILDCARDS] `*`, so decades
+ * beyond those are spelled out year by year (see [limitWildcards]).
  */
 data class QueryParts(
     val words: String = "",
@@ -25,7 +27,11 @@ data class QueryParts(
         countries.alternatives(),
         genres.alternatives(),
         years()?.joinToString("|"),
-    ).takeIf(List<String>::isNotEmpty)?.joinToString(" ")
+    ).takeIf(List<String>::isNotEmpty)?.joinToString(" ")?.let(::limitWildcards)
+
+    /** Whether the query keeps to the tracker's [MAX_WILDCARDS] `*` (only [words] can break it). */
+    val fitsWildcardLimit: Boolean
+        get() = toQuery().orEmpty().count { it == '*' } <= MAX_WILDCARDS
 
     /**
      * The tracker cuts a longer query off, and with it the last group: it
@@ -55,6 +61,31 @@ data class QueryParts(
 
     companion object {
         const val TRACKER_QUERY_LIMIT = 130
+
+        /** The tracker answers a query with more `*` with an error, not results. */
+        const val MAX_WILDCARDS = 2
+
+        /**
+         * Keeps [query] to [MAX_WILDCARDS] `*` by spelling out decade masks
+         * (`198*`) as their years (`1980|…|1989`), the last ones first. Each
+         * mask is an alternative or a group of its own, so its years find the
+         * same releases. Other masks stay; a query still over the limit gets
+         * the tracker's own error.
+         */
+        fun limitWildcards(query: String): String {
+            var excess = query.count { it == '*' } - MAX_WILDCARDS
+            if (excess <= 0) return query
+            val masks = DECADE_MASK.findAll(query).toList().reversed()
+            var result = query
+            for (mask in masks) {
+                if (excess <= 0) break
+                val decade = mask.groupValues[1].toInt() * 10
+                val years = (decade..decade + 9).joinToString("|")
+                result = result.replaceRange(mask.range, years)
+                excess--
+            }
+            return result
+        }
 
         /**
          * Takes a query apart: the first group of years, of known countries and
@@ -98,6 +129,9 @@ data class QueryParts(
 
         private val YEAR = Regex("""(1[89]\d\d|20\d\d)""")
         private val DECADE = Regex("""(18\d|19\d|20\d)\*""")
+
+        /** A decade mask standing as a whole word: between spaces, `|` or commas. */
+        private val DECADE_MASK = Regex("""(?<![^\s|,])(18\d|19\d|20\d)\*(?![^\s|,])""")
 
         // As release titles name them.
         private val COUNTRIES = setOf(

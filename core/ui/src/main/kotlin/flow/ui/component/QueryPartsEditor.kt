@@ -54,7 +54,8 @@ class QueryPartsEditorState(private val initial: QueryParts) {
     val yearFromError: Boolean get() = yearFrom.isNotBlank() && yearFrom.toYearOrNull() == null
     val yearToError: Boolean get() = yearTo.isNotBlank() && yearTo.toYearOrNull() == null
     val tooLong: Boolean get() = !parts.fitsTrackerLimit
-    val isValid: Boolean get() = !yearFromError && !yearToError && !tooLong
+    val tooManyWildcards: Boolean get() = !parts.fitsWildcardLimit
+    val isValid: Boolean get() = !yearFromError && !yearToError && !tooLong && !tooManyWildcards
 
     fun toggleGenre(genre: String) {
         if (!genres.remove(genre)) genres.add(genre)
@@ -166,6 +167,7 @@ fun QueryPartsEditor(
     Text(
         text = stringResource(
             when {
+                state.tooManyWildcards -> R.string.query_parts_too_many_wildcards
                 state.tooLong -> R.string.query_parts_too_long
                 state.yearFromError || state.yearToError -> R.string.query_parts_year_error
                 else -> R.string.query_parts_hint

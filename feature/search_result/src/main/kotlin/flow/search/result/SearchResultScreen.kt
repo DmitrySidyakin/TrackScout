@@ -35,6 +35,7 @@ import flow.designsystem.drawables.FlowIcons
 import flow.designsystem.drawables.Icon
 import flow.designsystem.theme.AppTheme
 import flow.models.LoadState
+import flow.models.search.SearchRefusedException
 import flow.models.search.Filter
 import flow.models.search.Period
 import flow.models.search.QueryParts
@@ -258,8 +259,12 @@ private fun SearchResultList(
             onRefineClick = { onAction(SearchResultAction.RefineClick) },
         )
     }
-    when (state.loadStates.refresh) {
-        is LoadState.Error -> errorItem(onRetryClick = { onAction(SearchResultAction.RetryClick) })
+    when (val refresh = state.loadStates.refresh) {
+        is LoadState.Error -> errorItem(
+            // The tracker's own words say what to change in the query.
+            subtitle = (refresh.error as? SearchRefusedException)?.message,
+            onRetryClick = { onAction(SearchResultAction.RetryClick) },
+        )
         is LoadState.Loading -> loadingItem()
         is LoadState.NotLoading -> when (state.searchContent) {
             is SearchResultContent.Content -> {

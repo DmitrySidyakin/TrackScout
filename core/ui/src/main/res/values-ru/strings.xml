@@ -58,4 +58,5 @@
     <string name="query_parts_hint">Ищется в названиях раздач: [1962, Франция, драма]. Несколько стран — через запятую, подойдёт любая.</string>
     <string name="query_parts_year_error">Год от 1880 до 2100</string>
     <string name="query_parts_too_long">Слишком длинно для трекера: сузьте годы или возьмите меньше стран и жанров</string>
+    <string name="query_parts_too_many_wildcards">Трекер понимает не больше двух * в запросе</string>
 </resources>

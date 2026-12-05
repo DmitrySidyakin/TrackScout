@@ -76,6 +76,7 @@ fun Error(
     @StringRes titleRes: Int,
     @StringRes subtitleRes: Int,
     @DrawableRes imageRes: Int,
+    subtitle: String? = null,
     onRetryClick: (() -> Unit)? = null,
 ) = Placeholder(
     modifier = modifier.fillMaxSize(),
@@ -87,7 +88,7 @@ fun Error(
     },
     subtitle = {
         Text(
-            text = stringResource(subtitleRes),
+            text = subtitle ?: stringResource(subtitleRes),
             textAlign = TextAlign.Center,
         )
     },

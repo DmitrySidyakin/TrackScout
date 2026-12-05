@@ -7,8 +7,11 @@ import flow.data.converters.toSearchPage
 import flow.models.Page
 import flow.models.forum.Category
 import flow.models.search.Filter
+import flow.models.search.QueryParts
+import flow.models.search.SearchRefusedException
 import flow.models.topic.Torrent
 import flow.network.api.NetworkApi
+import flow.network.api.SiteMessageException
 import javax.inject.Inject
 
 class SearchServiceImpl @Inject constructor(
@@ -16,10 +19,11 @@ class SearchServiceImpl @Inject constructor(
     private val tokenProvider: TokenProvider,
 ) : SearchService {
 
-    override suspend fun search(filter: Filter, page: Int): Page<Torrent> {
-        return networkApi.getSearchPage(
+    override suspend fun search(filter: Filter, page: Int): Page<Torrent> = try {
+        networkApi.getSearchPage(
             token = tokenProvider.getToken(),
-            searchQuery = filter.query.orEmpty(),
+            // Saved sections and links may hold more decade masks than the tracker takes.
+            searchQuery = QueryParts.limitWildcards(filter.query.orEmpty()),
             sortType = filter.sort.toDto(),
             sortOrder = filter.order.toDto(),
             period = filter.period.toDto(),
@@ -28,5 +32,7 @@ class SearchServiceImpl @Inject constructor(
             categories = filter.categories?.map(Category::id)?.joinToString(",").orEmpty(),
             page = page,
         ).toSearchPage()
+    } catch (e: SiteMessageException) {
+        throw SearchRefusedException(e.message.orEmpty())
     }
 }

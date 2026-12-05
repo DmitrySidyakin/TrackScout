@@ -2,6 +2,7 @@ package flow.network.domain
 
 import com.fleeksoft.ksoup.Ksoup
 import flow.network.api.RuTrackerInnerApi
+import flow.network.api.SiteMessageException
 import flow.network.dto.forum.CategoryDto
 import flow.network.dto.search.SearchPageDto
 import flow.network.dto.search.SearchPeriodDto
@@ -49,6 +50,11 @@ internal class GetSearchPageUseCase(
     companion object {
         fun parseSearchPage(html: String): SearchPageDto {
             val doc = Ksoup.parse(html)
+            if (doc.select(".hl-tr").isEmpty()) {
+                // A refused query, e.g. "не более 2-х символов *", comes as a message, not as no results.
+                val message = doc.select("table.forumline.message .mrg_16").text().trim()
+                if (message.isNotEmpty()) throw SiteMessageException(message)
+            }
             val navigation =
                 doc.select("#main_content_wrap > div.bottom_info > div.nav > p:nth-child(1)")
             val currentPage = navigation.select("b:nth-child(1)").toInt(1)

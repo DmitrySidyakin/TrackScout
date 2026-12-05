@@ -82,6 +82,7 @@ fun LazyListScope.errorItem(
     @StringRes titleRes: Int = R.string.error_title,
     @StringRes subtitleRes: Int = R.string.error_something_goes_wrong,
     @DrawableRes imageRes: Int = R.drawable.ill_error,
+    subtitle: String? = null,
     fillParentMaxSize: Boolean = true,
     onRetryClick: (() -> Unit)? = null,
 ) = item {
@@ -90,6 +91,7 @@ fun LazyListScope.errorItem(
         titleRes = titleRes,
         subtitleRes = subtitleRes,
         imageRes = imageRes,
+        subtitle = subtitle,
         onRetryClick = onRetryClick,
     )
 }

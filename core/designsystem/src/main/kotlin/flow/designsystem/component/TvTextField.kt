@@ -1,5 +1,7 @@
 package flow.designsystem.component
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
@@ -18,6 +20,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import flow.designsystem.platform.LocalPlatformType
@@ -28,7 +32,8 @@ import flow.designsystem.platform.PlatformType
  * keyboard at once and the arrows then move the cursor, so the remote got stuck
  * in the first field of a form. With this the field stays read-only until OK is
  * pressed on it, and again once the keyboard is closed; meanwhile the arrows
- * move between fields. Pass [readOnly] to the field and [modifier] to its modifier.
+ * move between fields. A tap or a mouse click (air mice on TV boxes) starts
+ * editing at once. Pass [readOnly] to the field and [modifier] to its modifier.
  */
 @Stable
 class TvTextFieldState internal constructor(
@@ -45,7 +50,13 @@ class TvTextFieldState internal constructor(
         get() = if (!isTv) {
             Modifier
         } else {
-            Modifier.onPreviewKeyEvent { event ->
+            Modifier.pointerInput(Unit) {
+                // Seen before the field's own handling, so the click both focuses it and opens the keyboard.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    editing = true
+                }
+            }.onPreviewKeyEvent { event ->
                 when {
                     !editing && event.key in OK_KEYS -> {
                         when (event.type) {
