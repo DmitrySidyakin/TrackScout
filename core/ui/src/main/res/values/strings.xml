@@ -53,8 +53,11 @@
     <string name="query_parts_year_to">to</string>
     <string name="query_parts_countries">Countries</string>
     <string name="query_parts_countries_hint">France, Italy</string>
-    <string name="query_parts_genres">Genres — any of those picked</string>
-    <string name="query_parts_hint">Searched in release titles: [1962, Франция, драма]. Several countries are separated by commas: any of them will do.</string>
+    <string name="query_parts_list_show">Show the list</string>
+    <string name="query_parts_list_hide">Hide the list</string>
+    <string name="query_parts_genres">Genres</string>
+    <string name="query_parts_genres_hint">drama, comedy</string>
+    <string name="query_parts_hint">Searched in release titles: [1962, Франция, драма]. Several countries or genres are separated by commas: any of them will do.</string>
     <string name="query_parts_year_error">A year from 1880 to 2100</string>
     <string name="query_parts_too_long">Too much for the tracker: narrow the years or take fewer countries and genres</string>
     <string name="query_parts_too_many_wildcards">The tracker takes no more than two * in a query</string>

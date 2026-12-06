@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -54,7 +57,7 @@ import org.orbitmvi.orbit.compose.collectSideEffect
  * years, countries and genres. The results can be looked at before saving.
  *
  * The buttons sit below the form, not in the app bar: a TV remote reaches them
- * from the genre chips with one press down.
+ * from the last field with one press down.
  */
 @Composable
 internal fun SectionEditorScreen(
@@ -110,11 +113,17 @@ private fun SectionEditorScreen(
     },
     content = { padding ->
         val canSearch = state.canSearch(viewModel.editor)
+        // The app's scaffold takes the navigation bar's insets and pads only for its
+        // own bottom bar, which this screen does not show: without this the last
+        // button stays under the on-screen navigation buttons.
+        val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         LazyList(
             modifier = Modifier.padding(padding),
             contentPadding = PaddingValues(
-                horizontal = AppTheme.spaces.large,
-                vertical = AppTheme.spaces.large,
+                start = AppTheme.spaces.large,
+                end = AppTheme.spaces.large,
+                top = AppTheme.spaces.large,
+                bottom = AppTheme.spaces.large + navigationBar,
             ),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.large),
         ) {

@@ -54,8 +54,11 @@
     <string name="query_parts_year_to">по</string>
     <string name="query_parts_countries">Страны</string>
     <string name="query_parts_countries_hint">Франция, Италия</string>
-    <string name="query_parts_genres">Жанры — подойдёт любой из отмеченных</string>
-    <string name="query_parts_hint">Ищется в названиях раздач: [1962, Франция, драма]. Несколько стран — через запятую, подойдёт любая.</string>
+    <string name="query_parts_list_show">Показать список</string>
+    <string name="query_parts_list_hide">Скрыть список</string>
+    <string name="query_parts_genres">Жанры</string>
+    <string name="query_parts_genres_hint">драма, комедия</string>
+    <string name="query_parts_hint">Ищется в названиях раздач: [1962, Франция, драма]. Несколько стран или жанров — через запятую, подойдёт любой.</string>
     <string name="query_parts_year_error">Год от 1880 до 2100</string>
     <string name="query_parts_too_long">Слишком длинно для трекера: сузьте годы или возьмите меньше стран и жанров</string>
     <string name="query_parts_too_many_wildcards">Трекер понимает не больше двух * в запросе</string>

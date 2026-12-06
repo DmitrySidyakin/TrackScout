@@ -14,41 +14,54 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import flow.designsystem.component.IconButton
 import flow.designsystem.component.OutlinedTextField
 import flow.designsystem.component.rememberTvTextFieldState
 import flow.designsystem.component.Surface
 import flow.designsystem.component.Text
+import flow.designsystem.drawables.FlowIcons
 import flow.designsystem.theme.AppTheme
 import flow.models.search.QueryParts
 import flow.ui.R
 
-/** What [QueryPartsEditor] edits: the fields as typed, and the genres picked. */
+/** What [QueryPartsEditor] edits: the fields as typed. */
 @Stable
 class QueryPartsEditorState(private val initial: QueryParts) {
     var words by mutableStateOf(initial.words)
     var yearFrom by mutableStateOf(initial.yearFrom?.toString().orEmpty())
     var yearTo by mutableStateOf(initial.yearTo?.toString().orEmpty())
     var countries by mutableStateOf(initial.countries.joinToString(", "))
-    val genres = mutableStateListOf<String>().apply { addAll(initial.genres) }
+    var genres by mutableStateOf(initial.genres.joinToString(", "))
 
     val parts: QueryParts
         get() = initial.copy(
             words = words.trim(),
             yearFrom = yearFrom.toYearOrNull(),
             yearTo = yearTo.toYearOrNull(),
-            countries = countries.split(',', '|').map(String::trim).filter(String::isNotEmpty),
-            genres = QueryParts.GENRES.filter { it in genres } + genres.filter { it !in QueryParts.GENRES },
+            countries = countries.items(),
+            // The listed genres in the list's order, so that ticking them in another
+            // order makes the same query; typed ones after them.
+            genres = genres.items().let { typed ->
+                QueryParts.GENRES.filter { genre -> typed.any { it.equals(genre, ignoreCase = true) } } +
+                    typed.filter { it.lowercase() !in QueryParts.GENRES }
+            },
         )
 
     val yearFromError: Boolean get() = yearFrom.isNotBlank() && yearFrom.toYearOrNull() == null
@@ -57,15 +70,22 @@ class QueryPartsEditorState(private val initial: QueryParts) {
     val tooManyWildcards: Boolean get() = !parts.fitsWildcardLimit
     val isValid: Boolean get() = !yearFromError && !yearToError && !tooLong && !tooManyWildcards
 
+    val countryList: List<String> get() = countries.items()
+    val genreList: List<String> get() = genres.items()
+
+    fun toggleCountry(country: String) {
+        countries = countries.toggled(country)
+    }
+
     fun toggleGenre(genre: String) {
-        if (!genres.remove(genre)) genres.add(genre)
+        genres = genres.toggled(genre)
     }
 
     fun clearRefinements() {
         yearFrom = ""
         yearTo = ""
         countries = ""
-        genres.clear()
+        genres = ""
     }
 }
 
@@ -74,10 +94,9 @@ fun rememberQueryPartsEditorState(parts: QueryParts): QueryPartsEditorState =
     remember(parts) { QueryPartsEditorState(parts) }
 
 /**
- * Words, years, countries and genres of a tracker search. Genres are picked
- * from the list rather than typed: on a TV a remote reaches them one press at
- * a time, and the text fields hand the focus on to them with the keyboard's
- * Next key.
+ * Words, years, countries and genres of a tracker search. Countries and
+ * genres are typed, or picked from lists that open under their fields: on a TV
+ * a remote reaches the chips one press at a time.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -134,36 +153,24 @@ fun QueryPartsEditor(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         )
     }
-    val tvCountries = rememberTvTextFieldState()
-    OutlinedTextField(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(tvCountries.modifier),
-        readOnly = tvCountries.readOnly,
+    PresetField(
         value = state.countries,
         onValueChange = { state.countries = it },
-        label = { Text(stringResource(R.string.query_parts_countries)) },
-        placeholder = { Text(stringResource(R.string.query_parts_countries_hint)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+        label = stringResource(R.string.query_parts_countries),
+        placeholder = stringResource(R.string.query_parts_countries_hint),
+        presets = QueryParts.COUNTRY_NAMES,
+        picked = state.countryList,
+        onToggle = state::toggleCountry,
     )
-    Text(
-        text = stringResource(R.string.query_parts_genres),
-        style = AppTheme.typography.labelLarge,
-        color = AppTheme.colors.outline,
+    PresetField(
+        value = state.genres,
+        onValueChange = { state.genres = it },
+        label = stringResource(R.string.query_parts_genres),
+        placeholder = stringResource(R.string.query_parts_genres_hint),
+        presets = QueryParts.GENRES,
+        picked = state.genreList,
+        onToggle = state::toggleGenre,
     )
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.small),
-        verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.small),
-    ) {
-        (QueryParts.GENRES + state.genres.filter { it !in QueryParts.GENRES }).forEach { genre ->
-            ToggleChip(
-                label = genre.replaceFirstChar(Char::uppercaseChar),
-                selected = genre in state.genres,
-                onClick = { state.toggleGenre(genre) },
-            )
-        }
-    }
     Text(
         text = stringResource(
             when {
@@ -176,6 +183,73 @@ fun QueryPartsEditor(
         style = AppTheme.typography.bodySmall,
         color = if (state.isValid) AppTheme.colors.outline else AppTheme.colors.error,
     )
+}
+
+/**
+ * A comma-separated field with its usual values as chips under it, opened and
+ * closed by the arrow at the field's end and closed at first so that the form
+ * stays short. A chip adds its value to the field or takes it out; the field's
+ * text stays the one source. A TV remote cannot reach a button inside a field,
+ * so there Right on the field (not being edited) opens and closes the list.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PresetField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    presets: List<String>,
+    picked: List<String>,
+    onToggle: (String) -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.small)) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val tvField = rememberTvTextFieldState()
+    OutlinedTextField(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onPreviewKeyEvent { event ->
+                if (tvField.readOnly && event.key == Key.DirectionRight) {
+                    if (event.type == KeyEventType.KeyDown) expanded = !expanded
+                    true
+                } else {
+                    false
+                }
+            }
+            .then(tvField.modifier),
+        readOnly = tvField.readOnly,
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        placeholder = { Text(placeholder) },
+        trailingIcon = {
+            IconButton(
+                modifier = Modifier.rotate(if (expanded) 180f else 0f),
+                icon = FlowIcons.Expand,
+                contentDescription = stringResource(
+                    if (expanded) R.string.query_parts_list_hide else R.string.query_parts_list_show,
+                ),
+                tint = AppTheme.colors.primary,
+                onClick = { expanded = !expanded },
+            )
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+    )
+    if (expanded) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(AppTheme.spaces.small),
+            verticalArrangement = Arrangement.spacedBy(AppTheme.spaces.small),
+        ) {
+            presets.forEach { preset ->
+                ToggleChip(
+                    label = preset.replaceFirstChar(Char::uppercaseChar),
+                    selected = picked.any { it.equals(preset, ignoreCase = true) },
+                    onClick = { onToggle(preset) },
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -203,6 +277,19 @@ private fun ToggleChip(
             )
         }
     }
+}
+
+private fun String.items(): List<String> = split(',', '|').map(String::trim).filter(String::isNotEmpty)
+
+/** The list in this text with [item] added, or taken out if it is there in any case. */
+private fun String.toggled(item: String): String {
+    val items = items()
+    val next = if (items.any { it.equals(item, ignoreCase = true) }) {
+        items.filterNot { it.equals(item, ignoreCase = true) }
+    } else {
+        items + item
+    }
+    return next.joinToString(", ")
 }
 
 private fun String.toYearOrNull(): Int? = trim().toIntOrNull()?.takeIf { it in 1880..2100 }
