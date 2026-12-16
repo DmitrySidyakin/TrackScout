@@ -61,6 +61,7 @@ import flow.designsystem.component.FavoriteButton
 import flow.designsystem.component.Icon
 import flow.designsystem.component.IconButton
 import flow.designsystem.component.LazyList
+import flow.designsystem.component.TvReadingScroll
 import flow.designsystem.component.LocalSnackbarHostState
 import flow.designsystem.component.Pagination
 import flow.designsystem.component.ProvideTextStyle
@@ -357,18 +358,20 @@ private class CollapsingHeaderState {
 }
 
 /**
- * Keeps the header in step with scrolls that don't come from the finger: a new page or a refresh
- * puts the posts at the top, so the header grows back; a jump to a linked post narrows it.
+ * Keeps the header in step with scrolls that don't come from the finger (a TV remote, a new page,
+ * a refresh): back at the top the header grows back; elsewhere, once the scroll stops, it narrows.
  */
 @Composable
 private fun CollapsingHeaderEffect(state: CollapsingHeaderState, listState: LazyListState) {
     LaunchedEffect(state, listState) {
+        // The scroll's end matters too: a TV remote's scroll leaves the top while still in progress.
         snapshotFlow {
-            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-        }.collect { atTop ->
+            val atTop = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+            atTop to listState.isScrollInProgress
+        }.collect { (atTop, scrolling) ->
             when {
                 atTop && state.heightOffset != 0f -> state.animateTo(0f)
-                !atTop && !listState.isScrollInProgress && state.heightOffset == 0f ->
+                !atTop && !scrolling && state.heightOffset == 0f ->
                     state.animateTo(state.heightOffsetLimit)
             }
         }
@@ -652,6 +655,16 @@ private fun ScrollToPostEffect(
 
 @Composable
 private fun TopicPosts(
+    listState: LazyListState,
+    state: TopicState,
+    modifier: Modifier,
+    onAction: (TopicAction) -> Unit,
+) = TvReadingScroll(listState) { readingModifier ->
+    TopicPostList(listState, state, modifier.then(readingModifier), onAction)
+}
+
+@Composable
+private fun TopicPostList(
     listState: LazyListState,
     state: TopicState,
     modifier: Modifier,
