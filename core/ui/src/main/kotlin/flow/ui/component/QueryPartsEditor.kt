@@ -49,6 +49,7 @@ class QueryPartsEditorState(private val initial: QueryParts) {
     var yearTo by mutableStateOf(initial.yearTo?.toString().orEmpty())
     var countries by mutableStateOf(initial.countries.joinToString(", "))
     var genres by mutableStateOf(initial.genres.joinToString(", "))
+    var excludedCountries by mutableStateOf(initial.excludedCountries.joinToString(", "))
 
     val parts: QueryParts
         get() = initial.copy(
@@ -62,6 +63,7 @@ class QueryPartsEditorState(private val initial: QueryParts) {
                 QueryParts.GENRES.filter { genre -> typed.any { it.equals(genre, ignoreCase = true) } } +
                     typed.filter { it.lowercase() !in QueryParts.GENRES }
             },
+            excludedCountries = excludedCountries.items(),
         )
 
     val yearFromError: Boolean get() = yearFrom.isNotBlank() && yearFrom.toYearOrNull() == null
@@ -72,9 +74,17 @@ class QueryPartsEditorState(private val initial: QueryParts) {
 
     val countryList: List<String> get() = countries.items()
     val genreList: List<String> get() = genres.items()
+    val excludedCountryList: List<String> get() = excludedCountries.items()
 
+    // A country is either wanted or left out: ticking it in one list takes it out of the other.
     fun toggleCountry(country: String) {
         countries = countries.toggled(country)
+        excludedCountries = excludedCountries.without(country)
+    }
+
+    fun toggleExcludedCountry(country: String) {
+        excludedCountries = excludedCountries.toggled(country)
+        countries = countries.without(country)
     }
 
     fun toggleGenre(genre: String) {
@@ -86,6 +96,7 @@ class QueryPartsEditorState(private val initial: QueryParts) {
         yearTo = ""
         countries = ""
         genres = ""
+        excludedCountries = ""
     }
 }
 
@@ -94,8 +105,8 @@ fun rememberQueryPartsEditorState(parts: QueryParts): QueryPartsEditorState =
     remember(parts) { QueryPartsEditorState(parts) }
 
 /**
- * Words, years, countries and genres of a tracker search. Countries and
- * genres are typed, or picked from lists that open under their fields: on a TV
+ * Words, years, countries (wanted and left out) and genres of a tracker
+ * search. Countries and genres are typed, or picked from lists that open under their fields: on a TV
  * a remote reaches the chips one press at a time.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -161,6 +172,15 @@ fun QueryPartsEditor(
         presets = QueryParts.COUNTRY_NAMES,
         picked = state.countryList,
         onToggle = state::toggleCountry,
+    )
+    PresetField(
+        value = state.excludedCountries,
+        onValueChange = { state.excludedCountries = it },
+        label = stringResource(R.string.query_parts_excluded_countries),
+        placeholder = stringResource(R.string.query_parts_excluded_countries_hint),
+        presets = QueryParts.COUNTRY_NAMES,
+        picked = state.excludedCountryList,
+        onToggle = state::toggleExcludedCountry,
     )
     PresetField(
         value = state.genres,
@@ -290,6 +310,16 @@ private fun String.toggled(item: String): String {
         items + item
     }
     return next.joinToString(", ")
+}
+
+/** The list in this text without [item] in any case, or the text as it is if [item] is not there. */
+private fun String.without(item: String): String {
+    val items = items()
+    return if (items.any { it.equals(item, ignoreCase = true) }) {
+        items.filterNot { it.equals(item, ignoreCase = true) }.joinToString(", ")
+    } else {
+        this
+    }
 }
 
 private fun String.toYearOrNull(): Int? = trim().toIntOrNull()?.takeIf { it in 1880..2100 }

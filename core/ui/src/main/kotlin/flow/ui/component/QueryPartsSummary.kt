@@ -5,7 +5,7 @@ import flow.models.search.Filter
 import flow.models.search.QueryParts
 
 /**
- * "«Делон» · 1960–1969 · Франция, Италия · драма": what a search looks for,
+ * "«Делон» · 1960–1969 · Франция, Италия · драма · −США": what a search looks for,
  * or null when it looks for nothing in particular.
  */
 fun QueryParts.summary(withWords: Boolean = true): String? = listOfNotNull(
@@ -18,6 +18,7 @@ fun QueryParts.summary(withWords: Boolean = true): String? = listOfNotNull(
     },
     countries.takeIf(List<String>::isNotEmpty)?.joinToString(", "),
     genres.takeIf(List<String>::isNotEmpty)?.joinToString(", "),
+    excludedCountries.takeIf(List<String>::isNotEmpty)?.joinToString(", ") { "−$it" },
 ).takeIf(List<String>::isNotEmpty)?.joinToString(" · ")
 
 /**

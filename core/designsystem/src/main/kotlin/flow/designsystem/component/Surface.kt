@@ -145,8 +145,9 @@ fun InvertedSurface(
 }
 
 @Composable
+// A transparent surface shows the one under it, already tinted for its elevation.
 internal fun Color.atElevation(elevation: Dp): Color {
-    return if (elevation == AppTheme.elevations.zero) {
+    return if (elevation == AppTheme.elevations.zero || alpha == 0f) {
         this
     } else {
         val alpha = ((4.5f * ln(elevation.value + 1)) + 2f) / 100f

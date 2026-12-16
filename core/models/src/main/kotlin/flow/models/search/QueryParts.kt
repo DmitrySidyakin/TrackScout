@@ -7,7 +7,8 @@ package flow.models.search
  * The tracker has no year, country or genre filters, but its text search
  * covers the title, and understands: space - AND, `|` - OR (binding tighter
  * than AND, so `франция 1962|1963` is France in 1962 or 1963), `*` - a word's
- * ending. So each part becomes one AND-ed group of alternatives. The
+ * ending, `-` - a word the title must not have. So each part becomes one
+ * AND-ed group of alternatives, and each excluded country a `-` word. The
  * tracker refuses a query with more than [MAX_WILDCARDS] `*`, so decades
  * beyond those are spelled out year by year (see [limitWildcards]).
  */
@@ -17,9 +18,12 @@ data class QueryParts(
     val yearTo: Int? = null,
     val countries: List<String> = emptyList(),
     val genres: List<String> = emptyList(),
+    /** Countries a release must not name, e.g. to drop co-productions with them. */
+    val excludedCountries: List<String> = emptyList(),
 ) {
     val hasRefinements: Boolean
-        get() = yearFrom != null || yearTo != null || countries.isNotEmpty() || genres.isNotEmpty()
+        get() = yearFrom != null || yearTo != null || countries.isNotEmpty() || genres.isNotEmpty() ||
+            excludedCountries.isNotEmpty()
 
     /** The query for the tracker, or null when there is nothing to search for. */
     fun toQuery(): String? = listOfNotNull(
@@ -27,6 +31,7 @@ data class QueryParts(
         countries.alternatives(),
         genres.alternatives(),
         years()?.joinToString("|"),
+        excludedCountries.exclusions(),
     ).takeIf(List<String>::isNotEmpty)?.joinToString(" ")?.let(::limitWildcards)
 
     /** Whether the query keeps to the tracker's [MAX_WILDCARDS] `*` (only [words] can break it). */
@@ -89,7 +94,8 @@ data class QueryParts(
 
         /**
          * Takes a query apart: the first group of years, of known countries and
-         * of known genres become those parts; everything else stays in [words].
+         * of known genres become those parts, every `-` known country an
+         * excluded one; everything else stays in [words].
          */
         fun parse(query: String?): QueryParts {
             if (query.isNullOrBlank()) return QueryParts()
@@ -97,7 +103,13 @@ data class QueryParts(
             val groups = query.trim().replace(Regex("""\s*\|\s*"""), "|").split(Regex("""\s+"""))
             var parts = QueryParts()
             val words = mutableListOf<String>()
+            val excluded = mutableListOf<String>()
             for (group in groups) {
+                val exclusion = group.removePrefix("-").takeIf { group.startsWith('-') }
+                if (exclusion != null && isCountry(exclusion)) {
+                    excluded += exclusion
+                    continue
+                }
                 val alternatives = group.split('|').filter(String::isNotEmpty)
                 val years = alternatives.yearRange()
                 parts = when {
@@ -111,7 +123,7 @@ data class QueryParts(
                     else -> parts.also { words += group }
                 }
             }
-            return parts.copy(words = words.joinToString(" "))
+            return parts.copy(words = words.joinToString(" "), excludedCountries = excluded)
         }
 
         private fun List<String>.yearRange(): IntRange? {
@@ -157,5 +169,10 @@ data class QueryParts(
 
         private fun List<String>.alternatives(): String? =
             map(String::trim).filter(String::isNotEmpty).takeIf(List<String>::isNotEmpty)?.joinToString("|")
+
+        // The tracker has no "none of": each country is a word of its own to leave out.
+        private fun List<String>.exclusions(): String? =
+            map(String::trim).filter(String::isNotEmpty).takeIf(List<String>::isNotEmpty)
+                ?.joinToString(" ") { "-$it" }
     }
 }

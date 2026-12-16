@@ -44,6 +44,10 @@ class SectionsRepositoryImpl @Inject constructor(
         )
     }
 
+    override suspend fun setOrder(ids: List<Long>) {
+        sectionDao.setOrder(ids)
+    }
+
     override suspend fun remove(id: Long) {
         sectionDao.delete(id)
     }

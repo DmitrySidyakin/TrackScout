@@ -91,4 +91,23 @@ class QueryPartsTest {
         assertEquals("а* б* в*", QueryParts.limitWildcards("а* б* в*"))
         assertFalse(QueryParts(words = "а* б* в*").fitsWildcardLimit)
     }
+
+    @Test
+    fun `leaves excluded countries out word by word`() {
+        val parts = QueryParts(
+            countries = listOf("Франция", "Италия"),
+            excludedCountries = listOf("США", "Индия"),
+        )
+        assertEquals("Франция|Италия -США -Индия", parts.toQuery())
+        assertEquals(parts, QueryParts.parse(parts.toQuery()))
+        assertTrue(QueryParts(excludedCountries = listOf("США")).hasRefinements)
+    }
+
+    @Test
+    fun `keeps other excluded words in the words`() {
+        val parts = QueryParts.parse("-сериал франция -сша")
+        assertEquals("-сериал", parts.words)
+        assertEquals(listOf("франция"), parts.countries)
+        assertEquals(listOf("сша"), parts.excludedCountries)
+    }
 }

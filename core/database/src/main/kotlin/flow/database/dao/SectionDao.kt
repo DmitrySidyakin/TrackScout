@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import flow.database.entity.SectionEntity
 import flow.models.forum.Category
 import flow.models.search.Order
@@ -13,8 +14,9 @@ import flow.models.topic.Author
 import kotlinx.coroutines.flow.Flow
 
 /**
- * DAO for the user's own sections ([SectionEntity]), oldest first so the
- * list keeps the order they were added in.
+ * DAO for the user's own sections ([SectionEntity]) in the order of their
+ * timestamps: the order they were added in, until the user drags them about
+ * and [setOrder] hands the timestamps out anew.
  */
 @Dao
 interface SectionDao {
@@ -39,6 +41,22 @@ interface SectionDao {
         author: Author?,
         categories: List<Category>?,
     )
+
+    @Query("UPDATE Section SET timestamp = :timestamp WHERE id = :id")
+    suspend fun setTimestamp(id: Long, timestamp: Long)
+
+    @Query("SELECT MIN(timestamp) FROM Section")
+    suspend fun firstTimestamp(): Long?
+
+    /**
+     * Puts the sections in the order of [ids]: they get timestamps one apart
+     * from the oldest one up, so a section added later still comes last.
+     */
+    @Transaction
+    suspend fun setOrder(ids: List<Long>) {
+        val first = firstTimestamp() ?: return
+        ids.forEachIndexed { index, id -> setTimestamp(id, first + index) }
+    }
 
     @Query("DELETE FROM Section WHERE id = :id")
     suspend fun delete(id: Long)

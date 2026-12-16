@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -71,6 +72,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.SwitchAccount
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Visibility
@@ -103,6 +105,7 @@ object FlowIcons {
     val Connected: Icon = Icon.ImageVectorIcon(MaterialIcons.Link)
     val Delete: Icon = Icon.ImageVectorIcon(Icons.Filled.Delete)
     val Edit: Icon = Icon.ImageVectorIcon(Icons.Filled.Edit)
+    val DragHandle: Icon = Icon.ImageVectorIcon(MaterialIcons.DragHandle)
     val DropDownExpand: Icon = Icon.ImageVectorIcon(MaterialIcons.ArrowDropDown)
     val Expand: Icon = Icon.ImageVectorIcon(MaterialIcons.ExpandMore)
     val Favorite: Icon = Icon.ImageVectorIcon(MaterialIcons.Favorite)
@@ -132,6 +135,7 @@ object FlowIcons {
     val PasswordVisible: Icon = Icon.ImageVectorIcon(MaterialIcons.Visibility)
     val Pin: Icon = Icon.ImageVectorIcon(Icons.Filled.PushPin)
     val PrevPage: Icon = Icon.ImageVectorIcon(MaterialIcons.ChevronLeft)
+    val Reorder: Icon = Icon.ImageVectorIcon(MaterialIcons.SwapVert)
     val Reload: Icon = Icon.ImageVectorIcon(MaterialIcons.Sync)
     val Remove: Icon = Icon.ImageVectorIcon(MaterialIcons.Remove)
     val ScrollToBottom: Icon = Icon.ImageVectorIcon(MaterialIcons.ExpandMore)

@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -44,6 +45,8 @@ import flow.designsystem.component.Scaffold
 import flow.designsystem.component.Surface
 import flow.designsystem.component.ThemePreviews
 import flow.designsystem.drawables.FlowIcons
+import flow.designsystem.platform.LocalPlatformType
+import flow.designsystem.platform.PlatformType
 import flow.designsystem.theme.AppTheme
 import flow.designsystem.theme.FlowTheme
 import flow.forum.ForumAction.CategoryClick
@@ -89,7 +92,8 @@ private fun ForumScreen(
 ) {
     val listState = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
-    // Root categories are dragged after a long press; the order is saved when one is dropped.
+    // Root categories are dragged by their handles, or after a long press anywhere on
+    // them; the order is saved when one is dropped.
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         val fromId = from.key as? String ?: return@rememberReorderableLazyListState
         val toId = to.key as? String ?: return@rememberReorderableLazyListState
@@ -105,6 +109,7 @@ private fun ForumList(
     reorderState: ReorderableLazyListState,
     haptics: HapticFeedback,
     onAction: (ForumAction) -> Unit,
+    isTv: Boolean = LocalPlatformType.current == PlatformType.TV,
 ) = LazyList(
     modifier = Modifier.fillMaxSize(),
     state = listState,
@@ -135,14 +140,22 @@ private fun ForumList(
             val rootCategory = item.item
             item(key = rootCategory.id) {
                 ReorderableItem(reorderState, key = rootCategory.id) { isDragging ->
+                    val onDragStarted: (Offset) -> Unit = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onAction(ForumAction.DragStarted)
+                    }
+                    val onDragStopped = { onAction(ForumAction.DragStopped) }
                     RootCategory(
                         modifier = Modifier.longPressDraggableHandle(
-                            onDragStarted = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onAction(ForumAction.DragStarted)
-                            },
-                            onDragStopped = { onAction(ForumAction.DragStopped) },
+                            onDragStarted = onDragStarted,
+                            onDragStopped = onDragStopped,
                         ),
+                        // A remote cannot drag, so a TV shows no handle.
+                        handleModifier = if (isTv) {
+                            null
+                        } else {
+                            Modifier.draggableHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
+                        },
                         rootCategory = rootCategory,
                         isExpanded = item.expanded,
                         isDragging = isDragging,
@@ -173,6 +186,7 @@ private fun RootCategory(
     isExpanded: Boolean,
     onExpandClick: () -> Unit,
     modifier: Modifier = Modifier,
+    handleModifier: Modifier? = null,
     isDragging: Boolean = false,
 ) {
     val elevation by animateDpAsState(
@@ -202,6 +216,15 @@ private fun RootCategory(
                 .defaultMinSize(minHeight = AppTheme.sizes.default),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // "≡" says the card can be dragged: at once by it, or after a long press anywhere.
+            if (handleModifier != null) {
+                Icon(
+                    modifier = handleModifier,
+                    icon = FlowIcons.DragHandle,
+                    tint = if (isDragging) AppTheme.colors.primary else AppTheme.colors.outline,
+                    contentDescription = null,
+                )
+            }
             BodyLarge(
                 modifier = Modifier
                     .weight(1f)

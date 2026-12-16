@@ -6,3 +6,7 @@ plugins {
 android {
     namespace = "flow.forum.bookmarks"
 }
+
+dependencies {
+    implementation(libs.reorderable)
+}
